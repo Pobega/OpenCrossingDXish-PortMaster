@@ -265,15 +265,8 @@ static void draw_shop_catalog_badge(const mMsg_Window_c* msg_win, float cw, floa
     static const char label[] = "In Catalog";
     const int len = 10;
 
-    int game_x = 0, game_y = 0, game_w = g_pc_window_w, game_h = g_pc_window_h;
-    if (g_pc_scale_mode == 1 && (g_pc_render_w < g_pc_window_w || g_pc_render_h < g_pc_window_h)) {
-        game_w = g_pc_render_w;
-        game_h = g_pc_render_h;
-        game_x = (g_pc_window_w - game_w) / 2;
-        game_y = (g_pc_window_h - game_h) / 2;
-        if (game_x < 0) game_x = 0;
-        if (game_y < 0) game_y = 0;
-    }
+    int game_x, game_y, game_w, game_h;
+    pc_platform_get_viewport_rect(&game_x, &game_y, &game_w, &game_h);
 
     float ui_x = (float)game_x;
     float ui_w = (float)game_w;
