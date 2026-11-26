@@ -322,10 +322,57 @@ static int mMsg_Count_MsgData(u8* data) {
     return i;
 }
 
+#ifdef TARGET_PC
+static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, const char* text, int is_continue) {
+    int pos = 0;
+
+    if (msg_data == NULL || text == NULL) {
+        return FALSE;
+    }
+
+    while (*text != '\0' && pos + 2 < mMsg_MSG_BUF_MAX) {
+        u8 ch = (u8)*text++;
+        if (ch == '\n') {
+            ch = CHAR_NEW_LINE;
+        }
+        msg_data->text_buf.data[pos++] = ch;
+    }
+
+    msg_data->text_buf.data[pos++] = CHAR_CONTROL_CODE;
+    msg_data->text_buf.data[pos++] = is_continue ? mFont_CONT_CODE_CONTINUE : mFont_CONT_CODE_LAST;
+
+    msg_data->msg_no = index;
+    msg_data->data_loaded = TRUE;
+    msg_data->msg_len = mMsg_Count_MsgData(msg_data->text_buf.data);
+    msg_data->cut = cut;
+    return TRUE;
+}
+
+static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
+    static const char* const catch_texts[3] = {
+        "Yes! That's a new species!\nI should donate this to\nthe museum!",
+        "Yes! That's a new one for\nmy encyclopedia!",
+        "Oh! I haven't donated this\nto the museum yet!",
+    };
+
+    if (index >= PC_MSG_CATCH_NEW_BOTH && index <= PC_MSG_CATCH_NEW_MUSEUM) {
+        return mMsg_LoadSyntheticText(msg_data, index, cut, catch_texts[index - PC_MSG_CATCH_NEW_BOTH], TRUE);
+    }
+
+    return FALSE;
+}
+#endif
+
 static int mMsg_LoadMsgData(mMsg_Data_c* msg_data, int index, int cut) {
     if (msg_data != NULL) {
         u32 addr;
         u32 size;
+
+#ifdef TARGET_PC
+        if (index >= MSG_MAX && index < PC_MSG_MAX) {
+            return mMsg_LoadSyntheticMsg(msg_data, index, cut);
+        }
+#endif
 
         mFRm_set_msg_idx(index);
         mMsg_Get_MsgDataAddressAndSize(index, &addr, &size);
@@ -363,7 +410,11 @@ static int mMsg_LoadMsgData(mMsg_Data_c* msg_data, int index, int cut) {
 }
 
 extern int mMsg_ChangeMsgData(mMsg_Window_c* msg_p, int index) {
+#ifdef TARGET_PC
+    if (index >= 0 && index < PC_MSG_MAX && mMsg_LoadMsgData(msg_p->msg_data, index, FALSE)) {
+#else
     if (index >= 0 && index < MSG_MAX && mMsg_LoadMsgData(msg_p->msg_data, index, FALSE)) {
+#endif
         msg_p->end_text_cursor_idx = 0;
         mMsg_Clear_CursolIndex(msg_p);
         mMsg_SetTimer(msg_p, 20.0f);
