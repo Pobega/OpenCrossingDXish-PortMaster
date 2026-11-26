@@ -471,10 +471,21 @@ static void mBGMRoom_shop_close_time_set(mBGMRoom* room) {
 
 static u8 mBGMRoom_make_scene_bgm_shop_get(mBGMRoom* room, mActor_name_t field_id) {
     u8 bgm_num;
+    int is_closing = mEv_CheckRealArbeit() == FALSE &&
+                     mBGMClock_after_time_check(&M_bgm.clock, room->shop_close_time1,
+                                                mBGMClock_CHK_hh | mBGMClock_CHK_mm | mBGMClock_CHK_ss);
 
-    if (mEv_CheckRealArbeit() == FALSE &&
-        mBGMClock_after_time_check(&M_bgm.clock, room->shop_close_time1,
-                                   mBGMClock_CHK_hh | mBGMClock_CHK_mm | mBGMClock_CHK_ss)) {
+#ifdef TARGET_PC
+    if (is_closing && mSP_GetShopCloseTime_Bgm() < mSP_GetShopOpenTime()) {
+        u32 open_bgm = mBGMClock_HOUR_TO_BGM_HOUR((u32)mSP_GetShopOpenTime());
+
+        if ((M_bgm.clock.now & mBGMClock_CHK_hh) >= open_bgm) {
+            is_closing = FALSE;
+        }
+    }
+#endif
+
+    if (is_closing) {
         /* Play 'almost closing' music */
         if (field_id == mFI_FIELD_ROOM_SHOP0) {
             bgm_num = 79;
