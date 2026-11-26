@@ -24,7 +24,8 @@ extern "C" {
 #define PC_MSG_CATCH_NEW_BOTH    (MSG_MAX + 0)
 #define PC_MSG_CATCH_NEW_JOURNAL (MSG_MAX + 1)
 #define PC_MSG_CATCH_NEW_MUSEUM  (MSG_MAX + 2)
-#define PC_MSG_MAX               (MSG_MAX + 3)
+#define PC_MSG_FOSSIL_ID_UNLOCK  (MSG_MAX + 3)
+#define PC_MSG_MAX               (MSG_MAX + 4)
 #endif
 
 enum {
