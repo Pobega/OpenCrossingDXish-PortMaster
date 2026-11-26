@@ -84,7 +84,9 @@ extern int           g_pc_sec_override;
 
 extern int g_pc_window_w;
 extern int g_pc_window_h;
-void pc_platform_update_window_size(void);
+void  pc_platform_update_window_size(void);
+float pc_platform_target_aspect(void);
+void  pc_platform_get_viewport_rect(int* out_x, int* out_y, int* out_w, int* out_h);
 
 /* --- Widescreen mode (3-state) ---
  * 0 = hor+ (default): full-window viewport, FOV-corrected projection. Resets each frame.
