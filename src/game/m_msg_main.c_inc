@@ -359,6 +359,13 @@ static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
         return mMsg_LoadSyntheticText(msg_data, index, cut, catch_texts[index - PC_MSG_CATCH_NEW_BOTH], TRUE);
     }
 
+    if (index == PC_MSG_FOSSIL_ID_UNLOCK) {
+        return mMsg_LoadSyntheticText(
+            msg_data, index, cut,
+            "Hoo! With 15 donations, I've\nfinally earned my fossil\nlicense! Bring me fossils\nand I'll assess them myself!",
+            TRUE);
+    }
+
     return FALSE;
 }
 #endif
