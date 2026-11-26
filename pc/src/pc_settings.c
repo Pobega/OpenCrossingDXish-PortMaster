@@ -47,6 +47,7 @@ PCSettings g_pc_settings = {
     .merge_bells            = 1,
     .skip_boat_song         = 1,
     .shop_catalog_tag       = 1,
+    .catch_alert            = PC_CATCH_ALERT_BOTH,
     .shop_no_visitor        = 1,  /* matches every build since March (the check was removed) */
     .nes_aspect             = 1,
 };
@@ -125,6 +126,9 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Show \"In Catalog\" badge in Tom Nook's shop: 0 = off, 1 = on\n"
     "shop_catalog_tag = 1\n"
+    "\n"
+    "# New catch alert on fish/bug catch: 0=off, 1=journal, 2=museum, 3=both\n"
+    "catch_alert = 3\n"
     "\n"
     "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n"
     "shop_no_visitor = 1\n"
@@ -254,6 +258,8 @@ static void apply_setting(const char* key, const char* value) {
         if (val == 0 || val == 1) g_pc_settings.skip_boat_song = val;
     } else if (strcmp(key, "shop_catalog_tag") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_catalog_tag = val;
+    } else if (strcmp(key, "catch_alert") == 0) {
+        if (val >= 0 && val < PC_CATCH_ALERT_COUNT) g_pc_settings.catch_alert = val;
     } else if (strcmp(key, "shop_no_visitor") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_no_visitor = val;
     } else if (strcmp(key, "borderless_acres") == 0) {
@@ -383,6 +389,9 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Show \"In Catalog\" badge in Tom Nook's shop: 0 = off, 1 = on\n");
     fprintf(f, "shop_catalog_tag = %d\n", g_pc_settings.shop_catalog_tag);
+    fprintf(f, "\n");
+    fprintf(f, "# New catch alert on fish/bug catch: 0=off, 1=journal, 2=museum, 3=both\n");
+    fprintf(f, "catch_alert = %d\n", g_pc_settings.catch_alert);
     fprintf(f, "\n");
     fprintf(f, "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n");
     fprintf(f, "shop_no_visitor = %d\n", g_pc_settings.shop_no_visitor);

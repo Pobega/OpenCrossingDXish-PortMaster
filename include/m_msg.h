@@ -20,6 +20,13 @@ extern "C" {
 
 #define mMsg_BUTTON_TURN_TIME 60.0f
 
+#ifdef TARGET_PC
+#define PC_MSG_CATCH_NEW_BOTH    (MSG_MAX + 0)
+#define PC_MSG_CATCH_NEW_JOURNAL (MSG_MAX + 1)
+#define PC_MSG_CATCH_NEW_MUSEUM  (MSG_MAX + 2)
+#define PC_MSG_MAX               (MSG_MAX + 3)
+#endif
+
 enum {
     mMsg_INDEX_HIDE,
     mMsg_INDEX_APPEAR,
