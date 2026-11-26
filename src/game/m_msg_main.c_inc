@@ -348,6 +348,71 @@ static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, con
     return TRUE;
 }
 
+#define PC_NPC_MANPU_HAPPY 10
+#define PC_NPC_MANPU_HIRAMEKI 12
+
+static void mMsg_AppendText(u8* dst, int* pos, int max_pos, const char* text) {
+    while (*text != '\0' && *pos < max_pos) {
+        u8 ch = (u8)*text++;
+        if (ch == '\n') {
+            ch = CHAR_NEW_LINE;
+        }
+        dst[(*pos)++] = ch;
+    }
+}
+
+static void mMsg_AppendNpcManpu(u8* dst, int* pos, int max_pos, u8 manpu_code) {
+    if (*pos + 5 <= max_pos) {
+        dst[(*pos)++] = CHAR_CONTROL_CODE;
+        dst[(*pos)++] = mFont_CONT_CODE_SET_DEMO_ORDER_NPC0;
+        dst[(*pos)++] = 0;
+        dst[(*pos)++] = 0;
+        dst[(*pos)++] = manpu_code;
+    }
+}
+
+static void mMsg_AppendPageBreak(u8* dst, int* pos, int max_pos) {
+    if (*pos + 4 <= max_pos) {
+        dst[(*pos)++] = CHAR_CONTROL_CODE;
+        dst[(*pos)++] = mFont_CONT_CODE_BUTTON;
+        dst[(*pos)++] = CHAR_CONTROL_CODE;
+        dst[(*pos)++] = mFont_CONT_CODE_CLEAR;
+    }
+}
+
+static int mMsg_LoadFossilUnlockMsg(mMsg_Data_c* msg_data, int index, int cut) {
+    u8* dst;
+    int pos = 0;
+    int max_text = mMsg_MSG_BUF_MAX - 2;
+
+    if (msg_data == NULL) {
+        return FALSE;
+    }
+
+    dst = msg_data->text_buf.data;
+    mMsg_AppendNpcManpu(dst, &pos, max_text, PC_NPC_MANPU_HIRAMEKI);
+    mMsg_AppendText(dst, &pos, max_text,
+                    "Hoo! Wait just a moment!\n"
+                    "With 15 exhibits now on\n"
+                    "display, I've finally earned\n"
+                    "my fossil certification!");
+    mMsg_AppendPageBreak(dst, &pos, max_text);
+    mMsg_AppendNpcManpu(dst, &pos, max_text, PC_NPC_MANPU_HAPPY);
+    mMsg_AppendText(dst, &pos, max_text,
+                    "No more mailing fossils off\n"
+                    "to the Farway Museum! Bring\n"
+                    "them straight to me, and I\n"
+                    "shall assess them myself!");
+
+    dst[pos++] = CHAR_CONTROL_CODE;
+    dst[pos++] = mFont_CONT_CODE_CONTINUE;
+
+    msg_data->msg_no = index;
+    msg_data->data_loaded = TRUE;
+    msg_data->msg_len = mMsg_Count_MsgData(dst);
+    msg_data->cut = cut;
+    return TRUE;
+}
 static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
     static const char* const catch_texts[3] = {
         "Yes! That's a new species!\nI should donate this to\nthe museum!",
@@ -357,6 +422,10 @@ static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
 
     if (index >= PC_MSG_CATCH_NEW_BOTH && index <= PC_MSG_CATCH_NEW_MUSEUM) {
         return mMsg_LoadSyntheticText(msg_data, index, cut, catch_texts[index - PC_MSG_CATCH_NEW_BOTH], TRUE);
+    }
+
+    if (index == PC_MSG_FOSSIL_ID_UNLOCK) {
+        return mMsg_LoadFossilUnlockMsg(msg_data, index, cut);
     }
 
     return FALSE;
