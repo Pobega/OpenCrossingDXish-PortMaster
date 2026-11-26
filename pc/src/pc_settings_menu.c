@@ -41,6 +41,7 @@ extern int  pc_pad_dpad_as_stick_active(void);
 enum {
     ITEM_FPS_TARGET,
     ITEM_RENDER_SCALE,
+    ITEM_ASPECT,
     ITEM_SCALE_MODE,
     ITEM_FPS_COUNTER,
     ITEM_NES_ASPECT,
@@ -78,6 +79,7 @@ typedef struct {
 static const Item tab_video_items[] = {
     { "FPS target",   ITEM_FPS_TARGET },
     { "Render scale", ITEM_RENDER_SCALE },
+    { "Aspect",       ITEM_ASPECT },
     { "Upscaling",    ITEM_SCALE_MODE },
     { "FPS counter",  ITEM_FPS_COUNTER },
     { "NES picture",  ITEM_NES_ASPECT },
@@ -187,6 +189,11 @@ static void item_cycle(int id, int dir) {
             p->render_scale = k_render_scales[dir > 0 ? (i < 3 ? i + 1 : 3) : (i > 0 ? i - 1 : 0)];
             break;
         }
+        case ITEM_ASPECT: {
+            int a = (p->aspect_ratio < 0 || p->aspect_ratio >= PC_ASPECT_COUNT) ? PC_ASPECT_AUTO : p->aspect_ratio;
+            p->aspect_ratio = step_wrap(a, dir, PC_ASPECT_COUNT);
+            break;
+        }
         case ITEM_SCALE_MODE:      p->scale_mode ^= 1; break;
         case ITEM_FPS_COUNTER:     p->show_fps ^= 1; break;
         case ITEM_NES_ASPECT:      p->nes_aspect ^= 1; break;
@@ -243,6 +250,12 @@ static void item_format(int id, char* buf, size_t n) {
             break;
         }
         case ITEM_RENDER_SCALE:    snprintf(buf, n, "%d%%", p->render_scale); break;
+        case ITEM_ASPECT: {
+            static const char* const names[] = { "Auto", "4:3", "3:2", "16:9" };
+            int a = (p->aspect_ratio < 0 || p->aspect_ratio >= PC_ASPECT_COUNT) ? PC_ASPECT_AUTO : p->aspect_ratio;
+            snprintf(buf, n, "%s", names[a]);
+            break;
+        }
         case ITEM_SCALE_MODE:      snprintf(buf, n, "%s", p->scale_mode ? "Center" : "Stretch"); break;
         case ITEM_FPS_COUNTER:     snprintf(buf, n, "%s", on_off(p->show_fps)); break;
         case ITEM_NES_ASPECT:      snprintf(buf, n, "%s", p->nes_aspect ? "4:3" : "Stretch"); break;
@@ -314,6 +327,7 @@ static int item_changed(int id) {
     switch (id) {
         case ITEM_FPS_TARGET:      return p->fps_target != g->fps_target;
         case ITEM_RENDER_SCALE:    return p->render_scale != g->render_scale;
+        case ITEM_ASPECT:          return p->aspect_ratio != g->aspect_ratio;
         case ITEM_SCALE_MODE:      return p->scale_mode != g->scale_mode;
         case ITEM_FPS_COUNTER:     return p->show_fps != g->show_fps;
         case ITEM_NES_ASPECT:      return p->nes_aspect != g->nes_aspect;
@@ -366,12 +380,13 @@ static void sync_scroll(void) {
  * same ones the old overlay menu ran on change). */
 static void apply_pending(void) {
     static const int fps_hz[7] = { 60, 50, 40, 30, 20, 0, 60 };
-    int fps_changed, swap_changed, window_changed, ordinances_changed;
+    int fps_changed, swap_changed, window_changed, aspect_changed, ordinances_changed;
 
     if (!s_dirty) return;
     fps_changed = s_pending.fps_target != g_pc_settings.fps_target;
     swap_changed = s_pending.swap_ab_xy != g_pc_settings.swap_ab_xy;
     window_changed = s_pending.render_scale != g_pc_settings.render_scale;
+    aspect_changed = s_pending.aspect_ratio != g_pc_settings.aspect_ratio;
     ordinances_changed = s_pending.ordinances_enabled != g_pc_settings.ordinances_enabled;
 
     g_pc_settings = s_pending;
@@ -394,6 +409,7 @@ static void apply_pending(void) {
     /* pc_settings_apply also re-sets fullscreen and the window size, which
      * can flicker on some firmwares: only for a new render scale. */
     if (window_changed) pc_settings_apply();
+    else if (aspect_changed) pc_platform_update_window_size();
     if (ordinances_changed) mOR_OnOrdinanceChanged();
     pc_settings_apply_borderless_acres();
     pc_settings_save();
@@ -843,6 +859,7 @@ static const char* item_help(int id) {
     switch (id) {
         case ITEM_FPS_TARGET:      return "Dynamic keeps the game at full speed";
         case ITEM_RENDER_SCALE:    return "Lower draws fewer pixels: faster, softer";
+        case ITEM_ASPECT:          return "Screen aspect ratio: Auto matches your display";
         case ITEM_SCALE_MODE:      return "How a lower render scale fills the screen";
         case ITEM_FPS_COUNTER:     return "Frames per second, in a screen corner";
         case ITEM_NES_ASPECT:      return "NES games: 4:3 with bars, or stretched";

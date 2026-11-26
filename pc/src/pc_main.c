@@ -430,35 +430,99 @@ void pc_platform_shutdown(void) {
     SDL_Quit();
 }
 
+float pc_platform_target_aspect(void) {
+    switch (g_pc_settings.aspect_ratio) {
+        case PC_ASPECT_4_3:  return 4.0f / 3.0f;
+        case PC_ASPECT_3_2:  return 3.0f / 2.0f;
+        case PC_ASPECT_16_9: return 16.0f / 9.0f;
+        default:
+            return (g_pc_window_h > 0) ? ((float)g_pc_window_w / (float)g_pc_window_h) : (4.0f / 3.0f);
+    }
+}
+
+static void pc_platform_fit_inside(int box_w, int box_h, float target_aspect, int* out_w, int* out_h) {
+    float box_aspect = (box_h > 0) ? ((float)box_w / (float)box_h) : target_aspect;
+    int fit_w = box_w;
+    int fit_h = box_h;
+
+    if (box_aspect > target_aspect + 0.001f) {
+        fit_w = (int)((float)box_h * target_aspect + 0.5f);
+    } else if (box_aspect < target_aspect - 0.001f) {
+        fit_h = (int)((float)box_w / target_aspect + 0.5f);
+    }
+    if (fit_w > box_w) fit_w = box_w;
+    if (fit_h > box_h) fit_h = box_h;
+    if (fit_w < 1) fit_w = 1;
+    if (fit_h < 1) fit_h = 1;
+    *out_w = fit_w;
+    *out_h = fit_h;
+}
+
+void pc_platform_get_viewport_rect(int* out_x, int* out_y, int* out_w, int* out_h) {
+    int dst_x, dst_y, dst_w, dst_h;
+
+    if (g_pc_scale_mode == 1 && (g_pc_render_w < g_pc_window_w || g_pc_render_h < g_pc_window_h)) {
+        dst_w = g_pc_render_w;
+        dst_h = g_pc_render_h;
+        dst_x = (g_pc_window_w - dst_w) / 2;
+        dst_y = (g_pc_window_h - dst_h) / 2;
+        if (dst_x < 0) dst_x = 0;
+        if (dst_y < 0) dst_y = 0;
+    } else {
+        pc_platform_fit_inside(g_pc_window_w, g_pc_window_h, pc_platform_target_aspect(), &dst_w, &dst_h);
+        dst_x = (g_pc_window_w - dst_w) / 2;
+        dst_y = (g_pc_window_h - dst_h) / 2;
+    }
+
+    if (out_x) *out_x = dst_x;
+    if (out_y) *out_y = dst_y;
+    if (out_w) *out_w = dst_w;
+    if (out_h) *out_h = dst_h;
+}
+
 void pc_platform_update_window_size(void) {
     SDL_GL_GetDrawableSize(g_pc_window, &g_pc_window_w, &g_pc_window_h);
     if (g_pc_window_w <= 0) g_pc_window_w = PC_SCREEN_WIDTH;
     if (g_pc_window_h <= 0) g_pc_window_h = PC_SCREEN_HEIGHT;
 
-    /* In fullscreen mode the SDL window is always native-res, so use the window_size
-     * preset as the target render resolution instead of the full drawable size.
-     * In windowed mode the drawable size IS the window size, so use it directly. */
-    int base_w, base_h;
+    float target_aspect = pc_platform_target_aspect();
+    int fit_w, fit_h;
+    pc_platform_fit_inside(g_pc_window_w, g_pc_window_h, target_aspect, &fit_w, &fit_h);
+
+    /* In fullscreen mode the SDL window is always native-res, so cap the base
+     * height to the window_size preset while preserving target_aspect. */
+    int base_w = fit_w;
+    int base_h = fit_h;
     if ((g_pc_settings.fullscreen == 1 || g_pc_settings.fullscreen == 2)
         && g_pc_settings.window_size >= 0 && g_pc_settings.window_size < 6) {
         static const int presets[6][2] = {
             {320, 240}, {480, 360}, {640, 480}, {960, 720}, {1280, 960},
             {720, 480},
         };
-        base_w = presets[g_pc_settings.window_size][0];
-        base_h = presets[g_pc_settings.window_size][1];
-        /* Don't exceed actual display size */
-        if (base_w > g_pc_window_w) base_w = g_pc_window_w;
-        if (base_h > g_pc_window_h) base_h = g_pc_window_h;
-    } else {
-        base_w = g_pc_window_w;
-        base_h = g_pc_window_h;
+        int preset_h = presets[g_pc_settings.window_size][1];
+        if (preset_h < fit_h) {
+            base_h = preset_h;
+            base_w = (int)((float)base_h * target_aspect + 0.5f);
+            if (base_w > fit_w) {
+                base_w = fit_w;
+                base_h = (int)((float)base_w / target_aspect + 0.5f);
+            }
+        }
     }
 
     int scale = g_pc_settings.render_scale;
     if (scale <= 0 || scale > 100) scale = 100;
     g_pc_render_w = base_w * scale / 100;
     g_pc_render_h = base_h * scale / 100;
+
+    /* Align sub-window FBO sizes to even dimensions >= 64 while keeping exact
+     * native window dims when Auto + 100% matches the drawable directly. */
+    if (g_pc_render_w < g_pc_window_w || g_pc_render_h < g_pc_window_h) {
+        g_pc_render_w &= ~1;
+        g_pc_render_h &= ~1;
+        if (g_pc_render_w < 64 && g_pc_window_w >= 64) g_pc_render_w = 64;
+        if (g_pc_render_h < 64 && g_pc_window_h >= 64) g_pc_render_h = 64;
+    }
     if (g_pc_render_w < 1) g_pc_render_w = 1;
     if (g_pc_render_h < 1) g_pc_render_h = 1;
 

@@ -40,9 +40,9 @@ static int   g_aspect_active = 0;
 
 static void pc_gx_update_aspect(void) {
     float gc_aspect = (float)PC_GC_WIDTH / (float)PC_GC_HEIGHT;
-    float win_aspect = (float)g_pc_window_w / (float)g_pc_window_h;
-    if (win_aspect > gc_aspect + 0.01f) {
-        g_aspect_factor = gc_aspect / win_aspect;
+    float target_aspect = pc_platform_target_aspect();
+    if (target_aspect > gc_aspect + 0.01f) {
+        g_aspect_factor = gc_aspect / target_aspect;
         g_aspect_offset = (1.0f - g_aspect_factor) / 2.0f * (float)PC_GC_WIDTH;
         g_aspect_active = 1;
     } else {
@@ -582,22 +582,9 @@ void pc_gx_blit_to_screen(void) {
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    /* Compute destination rectangle */
+    /* Compute destination rectangle preserving target aspect ratio */
     int dst_x, dst_y, dst_w, dst_h;
-    if (g_pc_scale_mode == 1) {
-        /* Center: preserve pixel size, pad with black bars */
-        dst_w = s_fbo_w;
-        dst_h = s_fbo_h;
-        dst_x = (g_pc_window_w - dst_w) / 2;
-        dst_y = (g_pc_window_h - dst_h) / 2;
-        if (dst_x < 0) dst_x = 0;
-        if (dst_y < 0) dst_y = 0;
-    } else {
-        /* Stretch: fill entire window */
-        dst_x = 0; dst_y = 0;
-        dst_w = g_pc_window_w;
-        dst_h = g_pc_window_h;
-    }
+    pc_platform_get_viewport_rect(&dst_x, &dst_y, &dst_w, &dst_h);
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, s_render_fbo);
     glBlitFramebuffer(
@@ -1651,10 +1638,26 @@ void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) {
     {
         float sx = (float)g_pc_render_w / (float)PC_GC_WIDTH;
         float sy = (float)g_pc_render_h / (float)PC_GC_HEIGHT;
-        gl_x = (int)(left * sx);
-        gl_w = (int)(wd * sx);
+        float adj_left = (float)left;
+        float adj_wd = (float)wd;
+
+        if (g_pc_widescreen_stretch == 2 && g_aspect_active) {
+            int is_full = (left == 0 && top == 0 &&
+                           wd >= PC_GC_WIDTH && ht >= PC_GC_HEIGHT);
+            if (!is_full) {
+                adj_left = g_aspect_offset + (float)left * g_aspect_factor;
+                adj_wd = (float)wd * g_aspect_factor;
+            }
+        }
+
+        gl_x = (int)(adj_left * sx);
+        gl_w = (int)(adj_wd * sx);
         gl_h = (int)(ht * sy);
         gl_y = g_pc_render_h - (int)(top * sy) - gl_h;
+        if (gl_x < 0) { gl_w += gl_x; gl_x = 0; }
+        if (gl_x > g_pc_render_w) gl_x = g_pc_render_w;
+        if (gl_w < 0) gl_w = 0;
+        if (gl_x + gl_w > g_pc_render_w) gl_w = g_pc_render_w - gl_x;
     }
 #else
     /* GX is Y-down, GL is Y-up */

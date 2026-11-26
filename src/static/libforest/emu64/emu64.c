@@ -5248,7 +5248,7 @@ void emu64::dl_G_CULLDL() {
         /* Widescreen hor+ widens the rendered frustum but culling uses the
          * original 4:3 projection matrix.  Extend X cull bounds to match. */
         {
-            float cull_x = (float)g_pc_window_w / (float)g_pc_window_h
+            float cull_x = pc_platform_target_aspect()
                          / ((float)PC_GC_WIDTH / (float)PC_GC_HEIGHT);
             if (cull_x < 1.0f) cull_x = 1.0f;
             if (ox < -cull_x) {
