@@ -10,6 +10,11 @@
 #include "m_msg.h"
 #include "GBA2/gba2.h"
 #include "libultra/libultra.h"
+#ifdef TARGET_PC
+#include <stdio.h>
+#include "pc_settings.h"
+#include "m_ordinance.h"
+#endif
 
 enum {
     aPT_PROC_WAIT,
@@ -19,6 +24,7 @@ enum {
     aPT_PROC_SEND,
     aPT_PROC_READ_QUESTION,
     aPT_PROC_RECEIVE,
+    aPT_PROC_ORDINANCE_QUESTION,
 
     aPT_PROC_NUM
 };
@@ -463,6 +469,79 @@ static void aPT_Receive(PTERMINAL_ACTOR* actor, GAME* game) {
     }
 }
 
+#ifdef TARGET_PC
+#define aPT_ORDINANCE_FEE 20000
+
+static void aPT_Ordinance_Question_Init(PTERMINAL_ACTOR* actor, GAME* game) {
+    mChoice_c* choice = mChoice_Get_base_window_p();
+    static u8 s_early[]  = "Early Bird";
+    static u8 s_night[]  = "Night Owl";
+    static u8 s_bell[]   = "Bell Boom";
+    static u8 s_beaut[]  = "Beautiful";
+    static u8 s_repeal[] = "Repeal (Free)";
+    static u8 s_cancel[] = "Cancel";
+
+    (void)actor;
+    (void)game;
+
+    mChoice_CLEAR_CHOSENUM();
+    if (mOR_GetOrdinance() != PC_ORDINANCE_OFF) {
+        mChoice_Set_choice_data(choice,
+                                s_early,  sizeof(s_early) - 1,
+                                s_night,  sizeof(s_night) - 1,
+                                s_bell,   sizeof(s_bell) - 1,
+                                s_beaut,  sizeof(s_beaut) - 1,
+                                s_repeal, sizeof(s_repeal) - 1,
+                                s_cancel, sizeof(s_cancel) - 1);
+    } else {
+        mChoice_Set_choice_data(choice,
+                                s_early,  sizeof(s_early) - 1,
+                                s_night,  sizeof(s_night) - 1,
+                                s_bell,   sizeof(s_bell) - 1,
+                                s_beaut,  sizeof(s_beaut) - 1,
+                                s_cancel, sizeof(s_cancel) - 1,
+                                NULL, 0);
+    }
+}
+
+static void aPT_Ordinance_Question(PTERMINAL_ACTOR* actor, GAME* game) {
+    if (mMsg_CHECK_MAINNORMALCONTINUE()) {
+        int chosenum = mChoice_GET_CHOSENUM();
+        int active_ord = mOR_GetOrdinance();
+        int has_active = (active_ord != PC_ORDINANCE_OFF);
+        int cancel_choice = has_active ? mChoice_CHOICE5 : mChoice_CHOICE4;
+        char buf[192];
+
+        if (chosenum == -1 || chosenum == cancel_choice) {
+            mMsg_SetDynamicText("Transaction cancelled.", FALSE);
+        } else if (has_active && chosenum == mChoice_CHOICE4) {
+            mOR_SetOrdinance(PC_ORDINANCE_OFF);
+            mMsg_SetDynamicText("The town ordinance has been\nrepealed. Normal town hours\nand rules are back in effect.",
+                                FALSE);
+        } else {
+            int chosen_ord = chosenum + 1;
+
+            if (chosen_ord == active_ord) {
+                sprintf(buf, "%s is already\nin effect!", mOR_GetOrdinanceName(chosen_ord));
+                mMsg_SetDynamicText(buf, FALSE);
+            } else if (Now_Private->inventory.wallet < aPT_ORDINANCE_FEE) {
+                mMsg_SetDynamicText("You need 20,000 Bells in your\nwallet to enact an ordinance.", FALSE);
+            } else {
+                Now_Private->inventory.wallet -= aPT_ORDINANCE_FEE;
+                sAdo_SysTrgStart(SE_REGISTER);
+                mOR_SetOrdinance(chosen_ord);
+                sprintf(buf, "%s Ordinance\nenacted! 20,000 Bells paid.", mOR_GetOrdinanceName(chosen_ord));
+                mMsg_SetDynamicText(buf, FALSE);
+            }
+        }
+
+        mMsg_SET_CONTINUE_MSG_NUM(PC_MSG_DYNAMIC);
+        mMsg_SET_FORCENEXT();
+        aPT_Setup(actor, game, aPT_PROC_WAIT);
+    }
+}
+#endif
+
 typedef void (*aPT_INIT_PROC)(PTERMINAL_ACTOR* actor, GAME* game);
 
 // clang-format off
@@ -474,6 +553,11 @@ static aPT_INIT_PROC aPT_stat_init_proc_table[] = {
     aPT_Send_Init,
     aPT_Read_Question_Init,
     aPT_Receive_Init,
+#ifdef TARGET_PC
+    aPT_Ordinance_Question_Init,
+#else
+    aPT_Wait_Init,
+#endif
 };
 // clang-format on
 
@@ -486,6 +570,11 @@ static aPT_PROC aPT_stat_main_proc_table[] = {
     aPT_Send,
     aPT_Read_Question,
     aPT_Receive,
+#ifdef TARGET_PC
+    aPT_Ordinance_Question,
+#else
+    aPT_Wait,
+#endif
 };
 // clang-format on
 
@@ -521,8 +610,21 @@ static void Pterminal_Actor_move(ACTOR* actorx, GAME* game) {
                 int player_no = Common_Get(player_no);
 
                 if (player_no < PLAYER_NUM) {
-                    actor->msg_no = MSG_15854;
-                    actor->next_proc = aPT_PROC_FIRST_QUESTION;
+#ifdef TARGET_PC
+                    if (g_pc_settings.ordinances_enabled) {
+                        char buf[160];
+
+                        sprintf(buf, "Ordinance Kiosk\nNow: %s\nFee: 20,000\nEnact a law?",
+                                mOR_GetOrdinanceName(mOR_GetOrdinance()));
+                        mMsg_SetDynamicChoiceText(buf);
+                        actor->msg_no = PC_MSG_DYNAMIC;
+                        actor->next_proc = aPT_PROC_ORDINANCE_QUESTION;
+                    } else
+#endif
+                    {
+                        actor->msg_no = MSG_15854;
+                        actor->next_proc = aPT_PROC_FIRST_QUESTION;
+                    }
                 } else {
                     actor->msg_no = MSG_15851;
                     actor->next_proc = aPT_PROC_WAIT;

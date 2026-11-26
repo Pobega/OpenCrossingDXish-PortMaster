@@ -26,6 +26,7 @@
 #include "zurumode.h"
 #include "pc_save_bswap.h"
 #include "pc_settings.h"
+#include "m_ordinance.h"
 #include "m_cockroach.h"
 #include "m_all_grow_ovl.h"
 #include "m_home.h"
@@ -257,7 +258,13 @@ static void pc_save_stamp_land(void) {
 }
 
 static int pc_save_write_gci(void) {
-    return pc_save_write_gci_ex(PC_GCI_PATH, PC_GCI_TMP_PATH, 1);
+    if (!pc_save_write_gci_ex(PC_GCI_PATH, PC_GCI_TMP_PATH, 1)) {
+        return FALSE;
+    }
+    if (pc_save_ready) {
+        mOR_CommitOrdinance();
+    }
+    return TRUE;
 }
 
 static int pc_save_write_gci_to(const char* gci_path, const char* tmp_path) {
@@ -613,6 +620,7 @@ static int pc_save_read_gci(const char* path) {
     }
 
     free(file_data);
+    mOR_ReloadOrdinance();
     return TRUE;
 }
 
