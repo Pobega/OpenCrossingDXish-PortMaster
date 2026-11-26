@@ -1,3 +1,12 @@
+#ifdef TARGET_PC
+#include "pc_settings.h"
+#include "libc64/qrand.h"
+
+static int s_aCR_fossil_id_just_unlocked = FALSE;
+static int s_aCR_unlock_next_msg = 0;
+static int s_aCR_unlock_next_act = aCR_TALK_END_WAIT;
+#endif
+
 static void aCR_set_animation(NPC_CURATOR_ACTOR* curator, int action) {
     static int animeSeqNo[] = { aNPC_ANIM_WAIT1, aNPC_ANIM_WAIT1, aNPC_ANIM_WAIT_NEMU1 };
 
@@ -264,20 +273,37 @@ static void aCR_chk_fossil_parts_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY*
     (*curator->setupTalkAction_proc)(curator, play, aCR_TALK_THANKS_FOSSIL_MSG_END_WAIT);
 }
 
+static void aCR_finish_donation_check(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, int next_msg, int next_act) {
+    mMsg_Window_c* msg_p = mMsg_Get_base_window_p();
+
+#ifdef TARGET_PC
+    if (s_aCR_fossil_id_just_unlocked) {
+        s_aCR_fossil_id_just_unlocked = FALSE;
+        s_aCR_unlock_next_msg = next_msg;
+        s_aCR_unlock_next_act = next_act;
+        mMsg_Set_continue_msg_num(msg_p, PC_MSG_FOSSIL_ID_UNLOCK);
+        curator->msg_no = PC_MSG_FOSSIL_ID_UNLOCK;
+        (*curator->setupTalkAction_proc)(curator, play, aCR_TALK_FOSSIL_ID_UNLOCK_WAIT);
+        return;
+    }
+#endif
+
+    mMsg_Set_continue_msg_num(msg_p, next_msg);
+    curator->msg_no = next_msg;
+    (*curator->setupTalkAction_proc)(curator, play, next_act);
+}
+
 static void aCR_chk_fossil_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     static int msg_no[] = { 0x2F73, 0x2F85 };
     static int next_act_idx[] = { aCR_TALK_CHK_CONTINUE_TO_DONATE3, aCR_TALK_CHK_ALL_COMPLETE };
 
-    mMsg_Window_c* msg_p = mMsg_Get_base_window_p();
     int complete = FALSE;
 
     if (mMmd_CountDisplayedFossil() == mMmd_FOSSIL_NUM) {
         complete = TRUE;
     }
 
-    mMsg_Set_continue_msg_num(msg_p, msg_no[complete]);
-    curator->msg_no = msg_no[complete];
-    (*curator->setupTalkAction_proc)(curator, play, next_act_idx[complete]);
+    aCR_finish_donation_check(curator, play, msg_no[complete], next_act_idx[complete]);
 }
 
 static void aCR_chk_art_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -290,9 +316,7 @@ static void aCR_chk_art_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
         complete = TRUE;
     }
 
-    mMsg_Set_continue_msg_num(mMsg_Get_base_window_p(), msg_no[complete]);
-    curator->msg_no = msg_no[complete];
-    (*curator->setupTalkAction_proc)(curator, play, next_act_idx[complete]);
+    aCR_finish_donation_check(curator, play, msg_no[complete], next_act_idx[complete]);
 }
 
 static void aCR_chk_fish_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -305,9 +329,7 @@ static void aCR_chk_fish_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
         complete = TRUE;
     }
 
-    mMsg_Set_continue_msg_num(mMsg_Get_base_window_p(), msg_no[complete]);
-    curator->msg_no = msg_no[complete];
-    (*curator->setupTalkAction_proc)(curator, play, next_act_idx[complete]);
+    aCR_finish_donation_check(curator, play, msg_no[complete], next_act_idx[complete]);
 }
 
 static void aCR_chk_insect_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -320,9 +342,7 @@ static void aCR_chk_insect_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play)
         complete = TRUE;
     }
 
-    mMsg_Set_continue_msg_num(mMsg_Get_base_window_p(), msg_no[complete]);
-    curator->msg_no = msg_no[complete];
-    (*curator->setupTalkAction_proc)(curator, play, next_act_idx[complete]);
+    aCR_finish_donation_check(curator, play, msg_no[complete], next_act_idx[complete]);
 }
 
 static void aCR_set_after_explain_insect(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -615,6 +635,22 @@ typedef struct {
     int talk_act;
 } aCR_donate_act_c;
 
+#ifdef TARGET_PC
+static mActor_name_t aCR_identify_fossil(void) {
+    return (mActor_name_t)(FTR_START(FTR_DIN_TRIKERA_HEAD) + FTR_NO_2_IDX(qrand() % mMmd_FOSSIL_NUM));
+}
+
+static int aCR_is_fossil_id_unlocked(void) {
+    if (g_pc_settings.instant_fossil_id == PC_FOSSIL_ID_ALWAYS) {
+        return TRUE;
+    }
+    if (g_pc_settings.instant_fossil_id == PC_FOSSIL_ID_15) {
+        return aCR_countDisplayed() >= 15;
+    }
+    return FALSE;
+}
+#endif
+
 static void aCR_msg_win_open_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     static aCR_donate_act_c donate_act[] = {
         { 0x2F63, aCR_TALK_END_WAIT },
@@ -655,6 +691,15 @@ static void aCR_msg_win_open_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     if (mMsg_Check_not_series_main_wait(msg_p) == TRUE) {
         act_idx = 0;
         item = play->submenu.item_p->item;
+
+#ifdef TARGET_PC
+        if (item == ITM_FOSSIL && aCR_is_fossil_id_unlocked()) {
+            item = aCR_identify_fossil();
+            play->submenu.item_p->item = item;
+            mPr_SetPossessionItem(Common_Get(now_private), play->submenu.item_p->slot_no, item,
+                                  mPr_ITEM_COND_NORMAL);
+        }
+#endif
 
         if (item != EMPTY_NO) {
             if (aCR_IS_FOSSIL(item) == TRUE) {
@@ -828,6 +873,18 @@ static void aCR_chk_all_complete(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     }
 }
 
+#ifdef TARGET_PC
+static void aCR_fossil_id_unlock_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
+    mMsg_Window_c* msg_p = mMsg_Get_base_window_p();
+
+    if (mMsg_Get_msg_num(msg_p) == PC_MSG_FOSSIL_ID_UNLOCK && mMsg_Check_MainNormalContinue(msg_p)) {
+        mMsg_Set_continue_msg_num(msg_p, s_aCR_unlock_next_msg);
+        curator->msg_no = s_aCR_unlock_next_msg;
+        (*curator->setupTalkAction_proc)(curator, play, s_aCR_unlock_next_act);
+    }
+}
+#endif
+
 static void aCR_msg_win_close_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     mMsg_request_main_disappear_wait_type1(mMsg_Get_base_window_p());
 }
@@ -854,10 +911,21 @@ static void aCR_return_demo_end_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY*
 
 static void aCR_putaway_demo_end_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     Submenu_Item_c* sm_item_p = play->submenu.item_p;
+#ifdef TARGET_PC
+    int prev_count = aCR_countDisplayed();
+#endif
 
     if (mMmd_RequestMuseumDisplay(sm_item_p->item) == TRUE) {
         mPr_SetPossessionItem(Common_Get(now_private), sm_item_p->slot_no, EMPTY_NO, mPr_ITEM_COND_NORMAL);
     }
+
+#ifdef TARGET_PC
+    if (g_pc_settings.instant_fossil_id == PC_FOSSIL_ID_15 && prev_count < 15 && aCR_countDisplayed() >= 15) {
+        s_aCR_fossil_id_just_unlocked = TRUE;
+    } else {
+        s_aCR_fossil_id_just_unlocked = FALSE;
+    }
+#endif
 
     mMsg_Set_LockContinue(mMsg_Get_base_window_p());
 }
@@ -877,7 +945,7 @@ static void aCR_talk_init_proc(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, int 
         (aCR_TALK_INIT_PROC)none_proc1,  &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init,
         &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init,
         &aCR_putaway_demo_end_wait_init, (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1,
-        (aCR_TALK_INIT_PROC)none_proc1
+        (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1
     };
 
     (*init_proc[talk_act])(curator, play);
@@ -917,7 +985,13 @@ static void aCR_setupTalkAction(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, int
                                                        &aCR_putaway_demo_end_wait,
                                                        &aCR_after_explain_insect,
                                                        &aCR_thanks_fossil_msg_end_wait,
-                                                       &aCR_chk_all_complete };
+                                                       &aCR_chk_all_complete,
+#ifdef TARGET_PC
+                                                       &aCR_fossil_id_unlock_wait
+#else
+                                                       (aCR_TALK_ACT_PROC)&none_proc1
+#endif
+    };
 
     curator->talk_act_idx = talk_act;
     curator->talk_proc = process[talk_act];
