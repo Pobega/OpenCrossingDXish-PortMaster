@@ -50,6 +50,7 @@ PCSettings g_pc_settings = {
     .catch_alert            = PC_CATCH_ALERT_BOTH,
     .museum_filter          = 0,
     .ordinances_enabled     = 1,
+    .tool_shake             = 1,
     .shop_no_visitor        = 1,  /* matches every build since March (the check was removed) */
     .nes_aspect             = 1,
 };
@@ -136,6 +137,9 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Town Ordinances at Post Office terminal: 0 = off, 1 = on\n"
     "ordinances_enabled = 1\n"
+    "\n"
+    "# Shake trees while holding net, rod, or shovel: 0 = off, 1 = on\n"
+    "tool_shake = 1\n"
     "\n"
     "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n"
     "shop_no_visitor = 1\n"
@@ -272,6 +276,8 @@ static void apply_setting(const char* key, const char* value) {
         if (val == 0 || val == 1) g_pc_settings.museum_filter = val;
     } else if (strcmp(key, "ordinances_enabled") == 0) {
         if (val == 0 || val == 1) g_pc_settings.ordinances_enabled = val;
+    } else if (strcmp(key, "tool_shake") == 0) {
+        if (val == 0 || val == 1) g_pc_settings.tool_shake = val;
     } else if (strcmp(key, "shop_no_visitor") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_no_visitor = val;
     } else if (strcmp(key, "borderless_acres") == 0) {
@@ -409,6 +415,9 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Town Ordinances at Post Office terminal: 0 = off, 1 = on\n");
     fprintf(f, "ordinances_enabled = %d\n", g_pc_settings.ordinances_enabled);
+    fprintf(f, "\n");
+    fprintf(f, "# Shake trees while holding net, rod, or shovel: 0 = off, 1 = on\n");
+    fprintf(f, "tool_shake = %d\n", g_pc_settings.tool_shake);
     fprintf(f, "\n");
     fprintf(f, "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n");
     fprintf(f, "shop_no_visitor = %d\n", g_pc_settings.shop_no_visitor);

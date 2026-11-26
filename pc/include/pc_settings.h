@@ -68,6 +68,7 @@ typedef struct {
     int catch_alert;      /* PCCatchAlert: 0=off, 1=journal, 2=museum, 3=both */
     int museum_filter;    /* 1 = only highlight undonated items and fossils at Blathers' */
     int ordinances_enabled;/* 1 = Post Office terminal can enact Town Ordinances */
+    int tool_shake;       /* 1 = shake trees while holding net, rod, or shovel */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */
