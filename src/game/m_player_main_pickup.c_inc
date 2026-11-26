@@ -17,6 +17,84 @@ static int Player_actor_request_main_pickup(GAME* game, mActor_name_t item, cons
     return FALSE;
 }
 
+#ifdef PC_ENHANCEMENTS
+static int Player_actor_IsVanillaBellBag(mActor_name_t item) {
+    return item == ITM_MONEY_100 || item == ITM_MONEY_1000 ||
+           item == ITM_MONEY_10000 || item == ITM_MONEY_30000;
+}
+
+static int Player_actor_TryMergeBellBags(mActor_name_t pickup_item) {
+    static const u32 denom_amt[4] = { 30000, 10000, 1000, 100 };
+    static const mActor_name_t denom_item[4] = {
+        ITM_MONEY_30000, ITM_MONEY_10000, ITM_MONEY_1000, ITM_MONEY_100
+    };
+    u32 counts[4];
+    int money_slots[mPr_POCKETS_SLOT_COUNT];
+    int empty_slots[mPr_POCKETS_SLOT_COUNT];
+    int money_cnt = 0;
+    int empty_cnt = 0;
+    int needed_bags = 0;
+    u32 total;
+    int i;
+    int d;
+    int write_idx = 0;
+
+    if (Now_Private == NULL || !Player_actor_IsVanillaBellBag(pickup_item)) {
+        return FALSE;
+    }
+
+    total = mPr_GetAmountForMoneyItem(pickup_item);
+    if (total == 0) {
+        return FALSE;
+    }
+
+    for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++) {
+        mActor_name_t slot_item = Now_Private->inventory.pockets[i];
+
+        if (slot_item == EMPTY_NO) {
+            empty_slots[empty_cnt++] = i;
+        } else if (Player_actor_IsVanillaBellBag(slot_item) &&
+                   mPr_GET_ITEM_COND(Now_Private->inventory.item_conditions, i) == mPr_ITEM_COND_NORMAL) {
+            total += mPr_GetAmountForMoneyItem(slot_item);
+            money_slots[money_cnt++] = i;
+        }
+    }
+
+    if (money_cnt == 0) {
+        return FALSE;
+    }
+
+    for (d = 0; d < 4; d++) {
+        counts[d] = total / denom_amt[d];
+        total %= denom_amt[d];
+        needed_bags += (int)counts[d];
+    }
+
+    if (total != 0 || needed_bags > money_cnt + empty_cnt) {
+        return FALSE;
+    }
+
+    for (d = 0; d < 4; d++) {
+        u32 c;
+
+        for (c = 0; c < counts[d]; c++) {
+            int target_slot = (write_idx < money_cnt)
+                ? money_slots[write_idx]
+                : empty_slots[write_idx - money_cnt];
+            mPr_SetPossessionItem(Now_Private, target_slot, denom_item[d], mPr_ITEM_COND_NORMAL);
+            write_idx++;
+        }
+    }
+
+    while (write_idx < money_cnt) {
+        mPr_SetPossessionItem(Now_Private, money_slots[write_idx], EMPTY_NO, mPr_ITEM_COND_NORMAL);
+        write_idx++;
+    }
+
+    return TRUE;
+}
+#endif
+
 static void Player_actor_setup_main_Pickup(ACTOR* actorx, GAME* game) {
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actorx;
     f32 morph_counter;
@@ -53,12 +131,17 @@ static void Player_actor_setup_main_Pickup(ACTOR* actorx, GAME* game) {
     }
 
 #ifdef PC_ENHANCEMENTS
-    /* bells go straight to wallet when the whole amount fits; otherwise the bag is picked up normally.
-     * Off unless the bells_to_wallet setting is on. */
+    /* bells go straight to wallet when the whole amount fits; otherwise try merging
+     * vanilla Bell bags in pockets before falling back to a normal pickup. */
     {
         u32 bell_amount = g_pc_settings.bells_to_wallet ? mPr_GetAmountForMoneyItem(item) : 0;
         if (bell_amount > 0 && mPr_GivePossessionBells(bell_amount)) {
             sAdo_SysTrgStart(SE_REGISTER);
+            if (target_pos_p != NULL) {
+                mFI_SetFG_common(EMPTY_NO, *target_pos_p, TRUE);
+            }
+            putaway_money = TRUE;
+        } else if (g_pc_settings.merge_bells && Player_actor_TryMergeBellBags(item)) {
             if (target_pos_p != NULL) {
                 mFI_SetFG_common(EMPTY_NO, *target_pos_p, TRUE);
             }
