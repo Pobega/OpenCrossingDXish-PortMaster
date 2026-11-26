@@ -29,6 +29,7 @@ extern "C" {
 #define PC_MSG_MAX               (MSG_MAX + 5)
 
 extern void mMsg_SetDynamicText(const char* text, int is_continue);
+extern void mMsg_SetDynamicChoiceText(const char* text);
 #endif
 
 enum {

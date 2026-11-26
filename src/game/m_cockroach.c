@@ -6,6 +6,9 @@
 #include "m_field_info.h"
 #include "m_scene_table.h"
 #include "m_common_data.h"
+#ifdef TARGET_PC
+#include "m_ordinance.h"
+#endif
 
 /**
  * @brief Clamps the input cockroach count between [0, mCkRh_MAX_NUM].
@@ -186,6 +189,12 @@ extern void mCkRh_DecideNowGokiFamilyCount(int player_no) {
     int day_gap;
     int home_no;
     int goki_num;
+
+#ifdef TARGET_PC
+    if (mOR_IsBeautifulTown()) {
+        return;
+    }
+#endif
 
     /* player must live in town */
     if (player_no < PLAYER_NUM) {

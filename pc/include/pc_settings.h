@@ -20,6 +20,15 @@ typedef enum {
     PC_FOSSIL_ID_COUNT = 3,
 } PCFossilIdMode;
 
+typedef enum {
+    PC_ORDINANCE_OFF = 0,
+    PC_ORDINANCE_EARLY_BIRD = 1,
+    PC_ORDINANCE_NIGHT_OWL = 2,
+    PC_ORDINANCE_BELL_BOOM = 3,
+    PC_ORDINANCE_BEAUTIFUL = 4,
+    PC_ORDINANCE_COUNT = 5,
+} PCOrdinance;
+
 typedef struct {
     int window_width;
     int window_height;
@@ -57,6 +66,7 @@ typedef struct {
     int catch_alert;      /* PCCatchAlert: 0=off, 1=journal, 2=museum, 3=both */
     int instant_fossil_id;/* PCFossilIdMode: 0=off, 1=after 15 donations, 2=always */
     int batch_donate;     /* 1 = allow marking multiple items in Blathers' donation pocket menu */
+    int ordinances_enabled;/* 1 = Post Office terminal can enact Town Ordinances */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */

@@ -11,6 +11,9 @@
 #include "m_snowman.h"
 #include "m_shop.h"
 #include "m_scene_table.h"
+#ifdef TARGET_PC
+#include "m_ordinance.h"
+#endif
 
 static u8 l_candidate_num[FG_BLOCK_TOTAL_NUM];
 
@@ -2744,6 +2747,12 @@ static void mAGrw_SetItemDump(mFI_unit_c* dump_info) {
 static int mAGrw_GetGrassMax(lbRTC_time_c* now_time, lbRTC_time_c* grow_time) {
     int delta_days;
     int grass_days;
+
+#ifdef TARGET_PC
+    if (mOR_IsBeautifulTown()) {
+        return 0;
+    }
+#endif
 
     if (lbRTC_IsOverTime(grow_time, now_time) == lbRTC_OVER) {
         delta_days = lbRTC_GetIntervalDays(grow_time, now_time);
