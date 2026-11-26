@@ -556,3 +556,24 @@ static void aBT_actor_init(ACTOR* actorx, GAME* game) {
     aBT_actor_move(actorx, game);
     actorx->mv_proc = &aBT_actor_move;
 }
+
+#ifdef TARGET_PC
+extern void aBT_SkipToWharf(BOAT_ACTOR* boat_actor) {
+    int last_point_idx;
+    xyz_t* last_chk_point;
+
+    if (boat_actor == NULL || gamePT == NULL) {
+        return;
+    }
+
+    last_point_idx = aBT_last_point_idx[boat_actor->direction];
+    last_chk_point = &aBT_chk_point[last_point_idx];
+    boat_actor->point = boat_actor->direction == aBT_DIRECTION_TO_ISLAND ? 8 : -1;
+    boat_actor->actor_class.world.position.x = last_chk_point->x;
+    boat_actor->actor_class.world.position.z = last_chk_point->z;
+    boat_actor->actor_class.speed = 0.0f;
+    boat_actor->actor_class.shape_info.rotation.y = aBT_init_angleY[boat_actor->direction];
+    boat_actor->actor_class.world.angle.y = aBT_init_angleY[boat_actor->direction];
+    aBT_setupAction(boat_actor, (GAME_PLAY*)gamePT, aBT_ACTION_DRAW_UP);
+}
+#endif

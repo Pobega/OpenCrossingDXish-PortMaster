@@ -103,6 +103,13 @@ static void aSEN_sing_start_wait(NPC_SENDO_ACTOR* sendo, GAME_PLAY* play) {
     BOAT_DEMO_ACTOR* boat_demo = boat_demo = (BOAT_DEMO_ACTOR*)sendo->npc_class.actor_class.parent_actor;
     u8 act;
 
+#ifdef TARGET_PC
+    if (boat_demo->action == aBTD_ACTION_TOUCH_WHARF_END_WAIT) {
+        aSEN_setup_think_proc(sendo, play, 11);
+        return;
+    }
+#endif
+
     if (boat_demo->action == aBTD_ACTION_SING_SENDO_MSG_SET_WAIT) {
         if (boat_demo->at_island == FALSE) {
             act = 8;
@@ -437,6 +444,19 @@ static void aSEN_change_talk_proc(NPC_SENDO_ACTOR*, u8);
 
 static void aSEN_sing_end_wait_talk_proc(NPC_SENDO_ACTOR* sendo, GAME_PLAY* play) {
     BOAT_DEMO_ACTOR* boat_demo = (BOAT_DEMO_ACTOR*)sendo->npc_class.actor_class.parent_actor;
+
+#ifdef TARGET_PC
+    if (boat_demo->action >= aBTD_ACTION_TOUCH_WHARF_END_WAIT) {
+        if (sendo->npc_class.draw.animation_id != 124) {
+            sendo->next_action = 11;
+            (*Common_Get(clip).npc_clip->animation_init_proc)((ACTOR*)sendo, 124, FALSE);
+        }
+        if (!mMsg_Check_main_hide(mMsg_Get_base_window_p())) {
+            mMsg_request_main_forceoff();
+        }
+        return;
+    }
+#endif
 
     if (boat_demo->action == aBTD_ACTION_TOUCH_WHARF_END_WAIT && sendo->npc_class.draw.animation_id != 124) {
         sendo->next_action = 11;

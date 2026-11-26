@@ -82,6 +82,12 @@ struct boat_demo_s {
     int sing_msg_no;
     u16 touch_wharf_timer;
     u8 touching_wharf;
+#ifdef TARGET_PC
+    u8 pc_season_changed;
+    u8 pc_npc_registered;
+    u8 pc_skip_hold_frames;
+    u8 pc_1st_bgm_no;
+#endif
 };
 
 extern ACTOR_PROFILE Boat_Demo_Profile;

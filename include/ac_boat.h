@@ -39,6 +39,10 @@ struct boat_s {
 
 extern ACTOR_PROFILE Boat_Profile;
 
+#ifdef TARGET_PC
+extern void aBT_SkipToWharf(BOAT_ACTOR* boat_actor);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

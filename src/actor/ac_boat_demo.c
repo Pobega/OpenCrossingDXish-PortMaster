@@ -7,6 +7,8 @@
 #include "m_msg.h"
 #ifdef TARGET_PC
 #include "m_player_lib.h"
+#include "m_controller.h"
+#include "pc_settings.h"
 #endif
 
 /* For whatever reason, this file seems to have -pool off */

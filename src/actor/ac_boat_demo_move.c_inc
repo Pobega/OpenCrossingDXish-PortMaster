@@ -57,10 +57,20 @@ static void aBTD_chg_regist_island_npc_info(BOAT_DEMO_ACTOR* boat_demo) {
         if (boat_demo->island_npc_info_registered == FALSE && aBTD_regist_island_npc_info() == TRUE) {
             boat_demo->island_npc_info_registered = TRUE;
         }
+#ifdef TARGET_PC
+        if (boat_demo->island_npc_info_registered == TRUE) {
+            boat_demo->pc_npc_registered = 1;
+        }
+#endif
     } else {
         if (boat_demo->island_npc_info_registered == TRUE && aBTD_unregist_island_npc_info() == TRUE) {
             boat_demo->island_npc_info_registered = FALSE;
         }
+#ifdef TARGET_PC
+        if (boat_demo->island_npc_info_registered == FALSE) {
+            boat_demo->pc_npc_registered = 1;
+        }
+#endif
     }
 }
 
@@ -90,6 +100,12 @@ static void aBTD_setup_castaway(BOAT_DEMO_ACTOR* boat_demo, GAME_PLAY* play) {
 }
 
 static void aBTD_change_season(BOAT_DEMO_ACTOR* boat_demo, GAME_PLAY* play) {
+#ifdef TARGET_PC
+    if (boat_demo->pc_season_changed) {
+        return;
+    }
+    boat_demo->pc_season_changed = 1;
+#endif
     if (boat_demo->at_island == TRUE) {
         mFI_SetClimate(mFI_CLIMATE_0);
         mFM_returnSeason();
@@ -152,6 +168,11 @@ static void aBTD_pl_ride_on_end_wait(BOAT_DEMO_ACTOR* boat_demo, GAME_PLAY* play
         /* Scripted acre changes require the original camera behavior. */
         l_wade_disabled_bak = g_mPlib_wade_disabled;
         g_mPlib_wade_disabled = FALSE;
+        boat_demo->pc_season_changed = 0;
+        boat_demo->pc_npc_registered = 0;
+        boat_demo->pc_skip_hold_frames = 0;
+        boat_demo->pc_1st_bgm_no = 0;
+        boat_demo->sing_2nd_part_bgm_no = 0;
 #endif
         aBTD_setupAction(boat_demo, play, aBTD_ACTION_START_CALL_END_WAIT);
     }
@@ -291,6 +312,9 @@ static void aBTD_sing_sendo_start_wait_init(BOAT_DEMO_ACTOR* boat_demo, GAME_PLA
 
     player_pattern = player_pattern_table[at_island][gender];
     boat_demo->player_pattern = player_pattern;
+#ifdef TARGET_PC
+    boat_demo->pc_1st_bgm_no = sing_1st_part_bgm_no[player_pattern][kappn_song];
+#endif
     mBGMPsComp_make_ps_lost_fanfare(sing_1st_part_bgm_no[player_pattern][kappn_song], 0x168);
     boat_demo->sing_msg_no = sing_1st_part_msg_base_no[player_pattern] + kappn_song;
     boat_demo->sing_dialog_ofs = RANDOM(10);
@@ -379,6 +403,60 @@ static void aBTD_setupAction(BOAT_DEMO_ACTOR* boat_demo, GAME_PLAY* play, int ac
     aBTD_init_proc(boat_demo, play, action);
 }
 
+#ifdef TARGET_PC
+static int aBTD_try_skip_boat_song(BOAT_DEMO_ACTOR* boat_demo, GAME_PLAY* play) {
+    mMsg_Window_c* win;
+
+    if (!g_pc_settings.skip_boat_song ||
+        boat_demo->action < aBTD_ACTION_SONG_BGM_START_WAIT ||
+        boat_demo->action > aBTD_ACTION_MOVE_BOAT_END_WAIT) {
+        boat_demo->pc_skip_hold_frames = 0;
+        return FALSE;
+    }
+
+    if (!chkButton(BUTTON_B)) {
+        boat_demo->pc_skip_hold_frames = 0;
+        return FALSE;
+    }
+
+    if (boat_demo->pc_skip_hold_frames < 30) {
+        boat_demo->pc_skip_hold_frames++;
+    }
+
+    if (boat_demo->pc_skip_hold_frames < 30) {
+        return FALSE;
+    }
+
+    aBTD_change_season(boat_demo, play);
+    aBTD_chg_regist_island_npc_info(boat_demo);
+    if (!boat_demo->pc_npc_registered || boat_demo->boat_actor == NULL) {
+        return FALSE;
+    }
+
+    if (boat_demo->pc_1st_bgm_no != 0) {
+        mBGMPsComp_delete_ps_fanfare(boat_demo->pc_1st_bgm_no, 0x168);
+        boat_demo->pc_1st_bgm_no = 0;
+    }
+    if (boat_demo->sing_2nd_part_bgm_no != 0) {
+        mBGMPsComp_delete_ps_demo(boat_demo->sing_2nd_part_bgm_no, 0x168);
+        boat_demo->sing_2nd_part_bgm_no = 0;
+    }
+
+    win = mMsg_Get_base_window_p();
+    mMsg_sound_unset_voice_silent(win, TRUE);
+    mMsg_Unset_LockContinue(win);
+    mMsg_Set_continue_msg_num(win, -1);
+    mMsg_request_main_forceoff();
+
+    aBT_SkipToWharf(boat_demo->boat_actor);
+    aBTD_setupAction(boat_demo, play, aBTD_ACTION_TOUCH_WHARF_END_WAIT);
+    boat_demo->demo_act = aBTD_DEMO_TOUCH_WHARF_END;
+    boat_demo->touch_wharf_timer = 1;
+    boat_demo->pc_skip_hold_frames = 0;
+    return TRUE;
+}
+#endif
+
 static void aBTD_actor_move(ACTOR* actorx, GAME* game) {
     BOAT_DEMO_ACTOR* boat_demo = (BOAT_DEMO_ACTOR*)actorx;
     GAME_PLAY* play = (GAME_PLAY*)game;
@@ -391,5 +469,10 @@ static void aBTD_actor_move(ACTOR* actorx, GAME* game) {
     }
 
     aBTD_setup_castaway(boat_demo, play);
+#ifdef TARGET_PC
+    if (aBTD_try_skip_boat_song(boat_demo, play)) {
+        return;
+    }
+#endif
     (*boat_demo->action_proc)(boat_demo, play);
 }
