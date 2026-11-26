@@ -15,7 +15,6 @@ void pc_overlay_boot_splash(const char* msg);
 void pc_overlay_boot_progress(float frac, const char* label);
 void pc_overlay_boot_error_frame(const char* const* lines, int n_lines);
 
-
 #ifdef __cplusplus
 }
 #endif

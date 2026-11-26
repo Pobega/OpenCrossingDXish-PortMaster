@@ -15,11 +15,13 @@
 #include "pc_platform.h"
 #include "pc_settings.h"
 #include "pc_keybindings.h"
+#include "pc_pause_menu.h"
 #include "pc_text_draw.h"
 
 #include "game.h"
 #include "graph.h"
 #include "m_font.h"
+#include "m_msg.h"
 #include "m_rcp.h"
 #include "main.h" /* SCREEN_WIDTH_F */
 #include "THA_GA.h"
@@ -53,6 +55,7 @@ enum {
     ITEM_ENDLESS_ACRES,
     ITEM_BELLS_TO_WALLET,
     ITEM_MERGE_BELLS,
+    ITEM_CATALOG_TAG,
     ITEM_SHOP_UPGRADE,
     ITEM_RESETTI,
     ITEM_SHADOWS,
@@ -91,6 +94,7 @@ static const Item tab_game_items[] = {
     { "Endless acres",   ITEM_ENDLESS_ACRES },
     { "Bells to wallet", ITEM_BELLS_TO_WALLET },
     { "Merge bells",     ITEM_MERGE_BELLS },
+    { "Catalog tag",     ITEM_CATALOG_TAG },
     { "Shop upgrade",    ITEM_SHOP_UPGRADE },
     { "Resetti",         ITEM_RESETTI },
 };
@@ -189,6 +193,7 @@ static void item_cycle(int id, int dir) {
         case ITEM_ENDLESS_ACRES:   p->borderless_acres ^= 1; break;
         case ITEM_BELLS_TO_WALLET: p->bells_to_wallet ^= 1; break;
         case ITEM_MERGE_BELLS:     p->merge_bells ^= 1; break;
+        case ITEM_CATALOG_TAG:     p->shop_catalog_tag ^= 1; break;
         case ITEM_SHOP_UPGRADE:    p->shop_no_visitor ^= 1; break;
         case ITEM_RESETTI:         p->disable_resetti ^= 1; break;
         case ITEM_SHADOWS: {
@@ -237,6 +242,7 @@ static void item_format(int id, char* buf, size_t n) {
         case ITEM_ENDLESS_ACRES:   snprintf(buf, n, "%s", on_off(p->borderless_acres)); break;
         case ITEM_BELLS_TO_WALLET: snprintf(buf, n, "%s", on_off(p->bells_to_wallet)); break;
         case ITEM_MERGE_BELLS:     snprintf(buf, n, "%s", on_off(p->merge_bells)); break;
+        case ITEM_CATALOG_TAG:     snprintf(buf, n, "%s", on_off(p->shop_catalog_tag)); break;
         case ITEM_SHOP_UPGRADE:    snprintf(buf, n, "%s", p->shop_no_visitor ? "No visitor" : "Original"); break;
         case ITEM_RESETTI:         snprintf(buf, n, "%s", p->disable_resetti ? "Disabled" : "Enabled"); break;
         case ITEM_SHADOWS: {
@@ -284,6 +290,7 @@ static int item_changed(int id) {
         case ITEM_ENDLESS_ACRES:   return p->borderless_acres != g->borderless_acres;
         case ITEM_BELLS_TO_WALLET: return p->bells_to_wallet != g->bells_to_wallet;
         case ITEM_MERGE_BELLS:     return p->merge_bells != g->merge_bells;
+        case ITEM_CATALOG_TAG:     return p->shop_catalog_tag != g->shop_catalog_tag;
         case ITEM_SHOP_UPGRADE:    return p->shop_no_visitor != g->shop_no_visitor;
         case ITEM_RESETTI:         return p->disable_resetti != g->disable_resetti;
         case ITEM_SHADOWS:         return p->shadow_quality != g->shadow_quality;
@@ -806,6 +813,7 @@ static const char* item_help(int id) {
         case ITEM_ENDLESS_ACRES:   return "Walk on between acres without a stop";
         case ITEM_BELLS_TO_WALLET: return "Bell bags you pick up go to your wallet";
         case ITEM_MERGE_BELLS:     return "Combine Bell bags in your pockets when wallet is full";
+        case ITEM_CATALOG_TAG:     return "Shows In Catalog on Nook items you already own";
         case ITEM_SHOP_UPGRADE:    return "No visitor: Nookington's without one";
         case ITEM_RESETTI:         return "Mr. Resetti visits if you skip saving";
         case ITEM_SHADOWS:         return "Fewer shadows draw faster";

@@ -271,6 +271,9 @@ extern void mMsg_dt(GAME* game);
 extern void mMsg_debug_draw(gfxprint_t* gfxprint);
 extern void mMsg_Main(GAME* game);
 extern void mMsg_Draw(GAME* game);
+#ifdef TARGET_PC
+extern void mMsg_SetShopCatalogBadge(int active);
+#endif
 extern mMsg_Window_c* mMsg_Get_base_window_p();
 extern int mMsg_Check_request_priority(mMsg_Window_c* msg_p, int request_priority);
 extern int mMsg_Check_main_index(mMsg_Window_c* msg_p, int main_index);
