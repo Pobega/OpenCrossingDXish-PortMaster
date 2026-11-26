@@ -1,4 +1,5 @@
 #ifdef TARGET_PC
+#include <stdio.h>
 #include "pc_settings.h"
 #include "libc64/qrand.h"
 
@@ -601,6 +602,11 @@ static void aCR_menu_close_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     if (play->submenu.open_flag == FALSE) {
         talk_act = aCR_TALK_GET_DEMO_START_WAIT;
 
+#ifdef TARGET_PC
+        if (play->submenu.selected_item_num > 1) {
+            talk_act = aCR_TALK_MSG_WIN_OPEN_WAIT;
+        } else
+#endif
         if (play->submenu.item_p->item == EMPTY_NO) {
             talk_act = aCR_TALK_MSG_WIN_OPEN_WAIT;
         }
@@ -649,6 +655,93 @@ static int aCR_is_fossil_id_unlocked(void) {
     }
     return FALSE;
 }
+
+static void aCR_process_batch_donate(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, mMsg_Window_c* msg_p) {
+    int prev_count = aCR_countDisplayed();
+    int total = play->submenu.selected_item_num;
+    int donated = 0;
+    int returned = 0;
+    int unassessed = 0;
+    int fossil_unlocked = aCR_is_fossil_id_unlocked();
+    int i;
+    char buf[200];
+
+    for (i = 0; i < total && i < mPr_POCKETS_SLOT_COUNT; i++) {
+        Submenu_Item_c* sm_item = &play->submenu.item_p[i];
+        mActor_name_t item = sm_item->item;
+        int slot_no = sm_item->slot_no;
+
+        if (item == EMPTY_NO) {
+            continue;
+        }
+
+        if (item == ITM_FOSSIL) {
+            if (fossil_unlocked) {
+                item = aCR_identify_fossil();
+                mPr_SetPossessionItem(Common_Get(now_private), slot_no, item, mPr_ITEM_COND_NORMAL);
+                if (mMmd_GetDisplayInfo(item) == mMmd_DISPLAY_CAN_DONATE &&
+                    mMmd_RequestMuseumDisplay(item) == TRUE) {
+                    mPr_SetPossessionItem(Common_Get(now_private), slot_no, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+                    donated++;
+                } else {
+                    returned++;
+                }
+            } else {
+                unassessed++;
+            }
+        } else if (mMmd_GetDisplayInfo(item) == mMmd_DISPLAY_CAN_DONATE) {
+            if (mMmd_RequestMuseumDisplay(item) == TRUE) {
+                mPr_SetPossessionItem(Common_Get(now_private), slot_no, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+                donated++;
+            }
+        }
+    }
+
+    play->submenu.selected_item_num = 0;
+
+    if (g_pc_settings.instant_fossil_id == PC_FOSSIL_ID_15 && prev_count < 15 && aCR_countDisplayed() >= 15) {
+        s_aCR_fossil_id_just_unlocked = TRUE;
+    } else {
+        s_aCR_fossil_id_just_unlocked = FALSE;
+    }
+
+    if (donated > 0 && returned == 0 && unassessed == 0) {
+        sprintf(buf, "Hoo! Splendid! I accepted\n%d %s for the museum.",
+                donated, donated == 1 ? "donation" : "donations");
+    } else if (donated > 0 && returned > 0 && unassessed == 0) {
+        sprintf(buf, "Hoo! I accepted %d %s\nand identified %d duplicate\n%s for you to keep.",
+                donated, donated == 1 ? "donation" : "donations",
+                returned, returned == 1 ? "fossil" : "fossils");
+    } else if (donated > 0 && returned == 0 && unassessed > 0) {
+        sprintf(buf, "Hoo! I accepted %d %s.\nI cannot assess the %d\nunidentified %s yet.",
+                donated, donated == 1 ? "donation" : "donations",
+                unassessed, unassessed == 1 ? "fossil" : "fossils");
+    } else if (donated > 0) {
+        sprintf(buf, "Hoo! Accepted %d %s,\nreturned %d duplicate %s,\nand %d unassessed %s.",
+                donated, donated == 1 ? "donation" : "donations",
+                returned, returned == 1 ? "fossil" : "fossils",
+                unassessed, unassessed == 1 ? "fossil" : "fossils");
+    } else if (returned > 0 && unassessed == 0) {
+        sprintf(buf, "Hoo! I assessed %d %s,\nbut we already have %s\nin our collection!",
+                returned, returned == 1 ? "fossil" : "fossils",
+                returned == 1 ? "it" : "them");
+    } else if (returned > 0) {
+        sprintf(buf, "Hoo! Returned %d duplicate\n%s, and %d %s\ncannot be assessed yet.",
+                returned, returned == 1 ? "fossil" : "fossils",
+                unassessed, unassessed == 1 ? "fossil" : "fossils");
+    } else if (unassessed > 0) {
+        sprintf(buf, "Hoo! My apologies, but I\ncannot assess %d %s\nuntil I have my license!",
+                unassessed, unassessed == 1 ? "fossil" : "fossils");
+    } else {
+        sprintf(buf, "Hoo! Those items cannot be\ndonated to the museum.");
+    }
+
+    mMsg_SetDynamicText(buf, TRUE);
+    mMsg_Set_continue_msg_num(msg_p, PC_MSG_DYNAMIC);
+    mMsg_Set_ForceNext(msg_p);
+    curator->msg_no = PC_MSG_DYNAMIC;
+    (*curator->setupTalkAction_proc)(curator, play, aCR_TALK_BATCH_SUMMARY_WAIT);
+}
 #endif
 
 static void aCR_msg_win_open_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -689,6 +782,12 @@ static void aCR_msg_win_open_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
     aCR_donate_act_c* donate_act_p;
 
     if (mMsg_Check_not_series_main_wait(msg_p) == TRUE) {
+#ifdef TARGET_PC
+        if (play->submenu.selected_item_num > 1) {
+            aCR_process_batch_donate(curator, play, msg_p);
+            return;
+        }
+#endif
         act_idx = 0;
         item = play->submenu.item_p->item;
 
@@ -883,6 +982,14 @@ static void aCR_fossil_id_unlock_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* pla
         (*curator->setupTalkAction_proc)(curator, play, s_aCR_unlock_next_act);
     }
 }
+
+static void aCR_batch_summary_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
+    mMsg_Window_c* msg_p = mMsg_Get_base_window_p();
+
+    if (mMsg_Get_msg_num(msg_p) == PC_MSG_DYNAMIC && mMsg_Check_MainNormalContinue(msg_p)) {
+        aCR_finish_donation_check(curator, play, 0x2F73, aCR_TALK_CHK_CONTINUE_TO_DONATE3);
+    }
+}
 #endif
 
 static void aCR_msg_win_close_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
@@ -890,6 +997,9 @@ static void aCR_msg_win_close_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY* p
 }
 
 static void aCR_menu_close_wait_init(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
+#ifdef TARGET_PC
+    play->submenu.selected_item_num = 0;
+#endif
     mSM_open_submenu(&play->submenu, mSM_OVL_INVENTORY, mSM_IV_OPEN_CURATOR, 0);
 }
 
@@ -945,7 +1055,7 @@ static void aCR_talk_init_proc(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, int 
         (aCR_TALK_INIT_PROC)none_proc1,  &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init,
         &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init, &aCR_putaway_demo_end_wait_init,
         &aCR_putaway_demo_end_wait_init, (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1,
-        (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1
+        (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1,  (aCR_TALK_INIT_PROC)none_proc1
     };
 
     (*init_proc[talk_act])(curator, play);
@@ -987,8 +1097,10 @@ static void aCR_setupTalkAction(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play, int
                                                        &aCR_thanks_fossil_msg_end_wait,
                                                        &aCR_chk_all_complete,
 #ifdef TARGET_PC
-                                                       &aCR_fossil_id_unlock_wait
+                                                       &aCR_fossil_id_unlock_wait,
+                                                       &aCR_batch_summary_wait
 #else
+                                                       (aCR_TALK_ACT_PROC)&none_proc1,
                                                        (aCR_TALK_ACT_PROC)&none_proc1
 #endif
     };
