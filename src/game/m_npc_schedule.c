@@ -1,6 +1,9 @@
 #include "m_npc_schedule.h"
 
 #include "m_common_data.h"
+#ifdef TARGET_PC
+#include "m_ordinance.h"
+#endif
 
 #define mNPS_TIME_2_SEC(hour, min, sec) ((hour) * 3600 + (min) * 60 + (sec))
 #define mNPS_MAKE_SCHEDULE_TABLE(sched_data) { ARRAY_SIZE(sched_data, mNPS_schedule_data_c), sched_data }
@@ -153,6 +156,19 @@ static void mNPS_schedule_manager_sub(mNPS_schedule_c* schedule) {
   int now_sec = Common_Get(time.now_sec);
   int count = schedule->data_table->count;
   mNPS_schedule_data_c* schedule_entry = schedule->data_table->sched_data;
+
+#ifdef TARGET_PC
+  {
+    int shift_sec = mOR_GetTimeShift() * 3600;
+
+    now_sec -= shift_sec;
+    if (now_sec < 0) {
+      now_sec += 86400;
+    } else if (now_sec >= 86400) {
+      now_sec -= 86400;
+    }
+  }
+#endif
 
   /* Locate our current scehdule entry */
   for (count; count != 0; count--) {

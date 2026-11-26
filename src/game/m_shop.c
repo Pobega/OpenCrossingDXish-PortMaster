@@ -13,6 +13,7 @@
 #include "m_fg_type.h"
 #ifdef TARGET_PC
 #include "pc_settings.h"
+#include "m_ordinance.h"
 #endif
 
 extern mActor_name_t* mSP_ftr_list[];
@@ -649,6 +650,15 @@ static mActor_name_t mSP_item1_start_idx_table[ITEM1_CAT_NUM] = {
 
 extern u16 ftr_price_table[];
 
+#ifdef TARGET_PC
+static u32 mSP_ApplyBellBoomPrice(u32 price) {
+    if (mOR_IsBellBoom()) {
+        price += price / 5;
+    }
+    return price;
+}
+#endif
+
 extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
     static u32 shellfish_price_table[ITM_SHELL_END - ITM_SHELL_START] = { 160, 80, 600, 120, 240, 1800, 1400, 1000 };
 
@@ -664,7 +674,11 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
     if (item_no >= ITM_SHELL0 && item_no <= ITM_SHELL7) {
         u32 idx = item_no - ITM_SHELL0;
 
-        return shellfish_price_table[idx % 8];
+        price = shellfish_price_table[idx % 8];
+#ifdef TARGET_PC
+        price = mSP_ApplyBellBoomPrice(price);
+#endif
+        return price;
     }
 
     if (item_no == ITM_SIGNBOARD) {
@@ -686,6 +700,9 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
                     if (idx < mSP_CountPriceTableElement(price_list_p)) {
                         price = price_list_p[idx];
                         price = price * ((paper_idx / 64) + 1);
+#ifdef TARGET_PC
+                        price = mSP_ApplyBellBoomPrice(price);
+#endif
                         return price;
                     }
                 }
@@ -698,7 +715,11 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
                         case ITM_FOOD_PEACH:
                         case ITM_FOOD_ORANGE: {
                             if (Save_Get(fruit) != item_no) {
-                                return mSP_FOREIGN_FRUIT_PRICE;
+                                price = mSP_FOREIGN_FRUIT_PRICE;
+#ifdef TARGET_PC
+                                price = mSP_ApplyBellBoomPrice(price);
+#endif
+                                return price;
                             }
 
                             break;
@@ -706,6 +727,9 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
                     }
 
                     price = price_list_p[idx];
+#ifdef TARGET_PC
+                    price = mSP_ApplyBellBoomPrice(price);
+#endif
                     return price;
                 }
 
@@ -723,6 +747,9 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
 
                 if (ftr_idx < mSP_CountPriceTableElement(price_list_p)) {
                     price = price_list_p[ftr_idx];
+#ifdef TARGET_PC
+                    price = mSP_ApplyBellBoomPrice(price);
+#endif
                     return price;
                 }
 
@@ -1177,8 +1204,22 @@ extern void mSP_SetShopRareFurnitureChirashi(int player_no, mActor_name_t* goods
             goki_time.hour < mTM_FIELD_RENEW_HOUR)
             return;
 
+#ifdef TARGET_PC
+        {
+            lbRTC_hour_t close_hour = mSP_GetShopCloseTime();
+
+            if (close_hour < mTM_FIELD_RENEW_HOUR) {
+                if (rtc_time->hour >= close_hour && rtc_time->hour < mTM_FIELD_RENEW_HOUR) {
+                    return;
+                }
+            } else if (rtc_time->hour < mTM_FIELD_RENEW_HOUR || rtc_time->hour > close_hour) {
+                return;
+            }
+        }
+#else
         if (rtc_time->hour < mTM_FIELD_RENEW_HOUR || rtc_time->hour > mSP_GetShopCloseTime())
             return;
+#endif
 
         if (mSP_SearchItemCategoryPriority(Save_Get(shop).rare_item, mSP_KIND_FURNITURE, mSP_LISTTYPE_RARE, game)) {
             rare_item = Save_Get(shop).rare_item;
@@ -1715,26 +1756,61 @@ extern lbRTC_hour_t mSP_GetShopOpenTime() {
     static lbRTC_hour_t shop_open_time_table[mSP_SHOP_TYPE_NUM] = { 9, 7, 9, 9 };
 
     int shop_level = mSP_GetShopLevel();
+    int open_hour;
 
     if (Common_Get(time.rtc_time).day ==
         lbRTC_GetDaysByMonth(Common_Get(time.rtc_time).year, Common_Get(time.rtc_time).month)) {
-        return 10; // lottery starts at 10AM
+        open_hour = 10; /* lottery starts at 10AM */
     } else {
-        return shop_open_time_table[shop_level];
+        open_hour = shop_open_time_table[shop_level];
     }
+
+#ifdef TARGET_PC
+    {
+        int shift = mOR_GetTimeShift();
+
+        if (shift < 0) {
+            open_hour += shift;
+            if (open_hour < 0) {
+                open_hour = 0;
+            }
+        }
+    }
+#endif
+
+    return (lbRTC_hour_t)open_hour;
 }
 
 extern lbRTC_hour_t mSP_GetShopCloseTime() {
     static lbRTC_hour_t shop_close_time_table[mSP_SHOP_TYPE_NUM] = { 22, 23, 22, 22 };
+    int close_hour = shop_close_time_table[mSP_GetShopLevel()];
 
-    return shop_close_time_table[mSP_GetShopLevel()];
+#ifdef TARGET_PC
+    {
+        int shift = mOR_GetTimeShift();
+
+        if (shift > 0) {
+            close_hour = (close_hour + shift) % 24;
+        }
+    }
+#endif
+
+    return (lbRTC_hour_t)close_hour;
 }
 
 extern lbRTC_hour_t mSP_GetShopCloseTime_Bgm() {
-    static lbRTC_hour_t shop_close_time_table[mSP_SHOP_TYPE_NUM] = { 22, 23, 22, 22 };
-
-    return shop_close_time_table[mSP_GetShopLevel()];
+    return mSP_GetShopCloseTime();
 }
+
+#ifdef TARGET_PC
+static int mSP_IsHourInOpenWindow(lbRTC_hour_t now_hour, lbRTC_hour_t open_hour, lbRTC_hour_t close_hour) {
+    if (open_hour <= close_hour) {
+        return now_hour >= open_hour && now_hour < close_hour;
+    }
+
+    return now_hour >= open_hour || now_hour < close_hour;
+}
+#endif
 
 extern int mSP_InRenewal() {
     if (mEv_CheckEvent(mEv_SAVED_RENEWSHOP) == TRUE) {
@@ -1776,6 +1852,20 @@ extern int mSP_ShopOpen() {
             lbRTC_Sub_hh(&start_time_pre, 1);
             lbRTC_Add_hh(&end_time_post, 1);
 
+#ifdef TARGET_PC
+            {
+                lbRTC_hour_t open_hour = mSP_GetShopOpenTime();
+                lbRTC_hour_t close_hour = mSP_GetShopCloseTime();
+
+                if (!mSP_IsHourInOpenWindow(now_hour, open_hour, close_hour)) {
+                    if (now_hour >= mTM_FIELD_RENEW_HOUR && now_hour < open_hour) {
+                        return mSP_SHOP_STATUS_PRE;
+                    }
+
+                    return mSP_SHOP_STATUS_END;
+                }
+            }
+#else
             if (now_hour >= mTM_FIELD_RENEW_HOUR && now_hour < mSP_GetShopOpenTime()) {
                 return mSP_SHOP_STATUS_PRE;
             }
@@ -1783,6 +1873,7 @@ extern int mSP_ShopOpen() {
             if (now_hour < mTM_FIELD_RENEW_HOUR || now_hour >= mSP_GetShopCloseTime()) {
                 return mSP_SHOP_STATUS_END;
             }
+#endif
 
             if (lbRTC_IsOverTime(&start_time_pre, &rtc_time) == lbRTC_LESS) {
                 return mSP_SHOP_STATUS_OPEN;
@@ -1810,6 +1901,20 @@ extern int mSP_ShopOpen() {
         return mSP_SHOP_STATUS_RENEW;
     }
 
+#ifdef TARGET_PC
+    {
+        lbRTC_hour_t open_hour = mSP_GetShopOpenTime();
+        lbRTC_hour_t close_hour = mSP_GetShopCloseTime();
+
+        if (mSP_IsHourInOpenWindow(now_hour, open_hour, close_hour)) {
+            return mSP_SHOP_STATUS_OPEN;
+        }
+
+        if (now_hour >= mTM_FIELD_RENEW_HOUR && now_hour < open_hour) {
+            return mSP_SHOP_STATUS_PRE;
+        }
+    }
+#else
     if (now_hour >= mSP_GetShopOpenTime() && now_hour < mSP_GetShopCloseTime()) {
         return mSP_SHOP_STATUS_OPEN;
     }
@@ -1817,6 +1922,7 @@ extern int mSP_ShopOpen() {
     if (now_hour >= mTM_FIELD_RENEW_HOUR && now_hour < mSP_GetShopOpenTime()) {
         return mSP_SHOP_STATUS_PRE;
     }
+#endif
 
     return mSP_SHOP_STATUS_END;
 }

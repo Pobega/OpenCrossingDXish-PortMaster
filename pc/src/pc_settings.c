@@ -50,6 +50,8 @@ PCSettings g_pc_settings = {
     .catch_alert            = PC_CATCH_ALERT_BOTH,
     .instant_fossil_id      = PC_FOSSIL_ID_15,
     .batch_donate           = 1,
+    .ordinances_enabled     = 1,
+    .ordinance              = PC_ORDINANCE_OFF,
     .shop_no_visitor        = 1,  /* matches every build since March (the check was removed) */
     .nes_aspect             = 1,
 };
@@ -137,6 +139,12 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Batch donate multiple marked items at Blathers' museum: 0 = off, 1 = on\n"
     "batch_donate = 1\n"
+    "\n"
+    "# Town Ordinances at Post Office terminal: 0 = off, 1 = on\n"
+    "ordinances_enabled = 1\n"
+    "\n"
+    "# Active Town Ordinance: 0=none, 1=early bird, 2=night owl, 3=bell boom, 4=beautiful\n"
+    "ordinance = 0\n"
     "\n"
     "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n"
     "shop_no_visitor = 1\n"
@@ -272,6 +280,10 @@ static void apply_setting(const char* key, const char* value) {
         if (val >= 0 && val < PC_FOSSIL_ID_COUNT) g_pc_settings.instant_fossil_id = val;
     } else if (strcmp(key, "batch_donate") == 0) {
         if (val == 0 || val == 1) g_pc_settings.batch_donate = val;
+    } else if (strcmp(key, "ordinances_enabled") == 0) {
+        if (val == 0 || val == 1) g_pc_settings.ordinances_enabled = val;
+    } else if (strcmp(key, "ordinance") == 0) {
+        if (val >= 0 && val < PC_ORDINANCE_COUNT) g_pc_settings.ordinance = val;
     } else if (strcmp(key, "shop_no_visitor") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_no_visitor = val;
     } else if (strcmp(key, "borderless_acres") == 0) {
@@ -410,6 +422,12 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Batch donate multiple marked items at Blathers' museum: 0 = off, 1 = on\n");
     fprintf(f, "batch_donate = %d\n", g_pc_settings.batch_donate);
+    fprintf(f, "\n");
+    fprintf(f, "# Town Ordinances at Post Office terminal: 0 = off, 1 = on\n");
+    fprintf(f, "ordinances_enabled = %d\n", g_pc_settings.ordinances_enabled);
+    fprintf(f, "\n");
+    fprintf(f, "# Active Town Ordinance: 0=none, 1=early bird, 2=night owl, 3=bell boom, 4=beautiful\n");
+    fprintf(f, "ordinance = %d\n", g_pc_settings.ordinance);
     fprintf(f, "\n");
     fprintf(f, "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n");
     fprintf(f, "shop_no_visitor = %d\n", g_pc_settings.shop_no_visitor);
