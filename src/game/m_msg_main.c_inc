@@ -325,8 +325,9 @@ static int mMsg_Count_MsgData(u8* data) {
 #ifdef TARGET_PC
 static char s_pc_dynamic_msg[256] = "";
 static int s_pc_dynamic_continue = TRUE;
+static int s_pc_dynamic_select = FALSE;
 
-extern void mMsg_SetDynamicText(const char* text, int is_continue) {
+static void mMsg_CopyDynamicMsg(const char* text) {
     int i = 0;
 
     if (text != NULL) {
@@ -336,22 +337,40 @@ extern void mMsg_SetDynamicText(const char* text, int is_continue) {
         }
     }
     s_pc_dynamic_msg[i] = '\0';
-    s_pc_dynamic_continue = is_continue;
 }
 
-static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, const char* text, int is_continue) {
+extern void mMsg_SetDynamicText(const char* text, int is_continue) {
+    mMsg_CopyDynamicMsg(text);
+    s_pc_dynamic_continue = is_continue;
+    s_pc_dynamic_select = FALSE;
+}
+
+extern void mMsg_SetDynamicChoiceText(const char* text) {
+    mMsg_CopyDynamicMsg(text);
+    s_pc_dynamic_continue = TRUE;
+    s_pc_dynamic_select = TRUE;
+}
+
+static int mMsg_LoadSyntheticTextWithSelect(mMsg_Data_c* msg_data, int index, int cut, const char* text,
+                                            int is_continue, int has_select) {
     int pos = 0;
+    int max_text = mMsg_MSG_BUF_MAX - (has_select ? 4 : 2);
 
     if (msg_data == NULL || text == NULL) {
         return FALSE;
     }
 
-    while (*text != '\0' && pos + 2 < mMsg_MSG_BUF_MAX) {
+    while (*text != '\0' && pos < max_text) {
         u8 ch = (u8)*text++;
         if (ch == '\n') {
             ch = CHAR_NEW_LINE;
         }
         msg_data->text_buf.data[pos++] = ch;
+    }
+
+    if (has_select) {
+        msg_data->text_buf.data[pos++] = CHAR_CONTROL_CODE;
+        msg_data->text_buf.data[pos++] = mFont_CONT_CODE_SET_SELECT_WINDOW;
     }
 
     msg_data->text_buf.data[pos++] = CHAR_CONTROL_CODE;
@@ -362,6 +381,10 @@ static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, con
     msg_data->msg_len = mMsg_Count_MsgData(msg_data->text_buf.data);
     msg_data->cut = cut;
     return TRUE;
+}
+
+static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, const char* text, int is_continue) {
+    return mMsg_LoadSyntheticTextWithSelect(msg_data, index, cut, text, is_continue, FALSE);
 }
 
 #define PC_NPC_MANPU_HAPPY 10
@@ -445,7 +468,8 @@ static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
     }
 
     if (index == PC_MSG_DYNAMIC) {
-        return mMsg_LoadSyntheticText(msg_data, index, cut, s_pc_dynamic_msg, s_pc_dynamic_continue);
+        return mMsg_LoadSyntheticTextWithSelect(msg_data, index, cut, s_pc_dynamic_msg, s_pc_dynamic_continue,
+                                               s_pc_dynamic_select);
     }
 
     return FALSE;
