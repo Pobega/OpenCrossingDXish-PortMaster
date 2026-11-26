@@ -1,4 +1,7 @@
 #include "m_tag_ovl.h"
+#ifdef TARGET_PC
+#include "pc_settings.h"
+#endif
 
 #include "m_common_data.h"
 #include "m_inventory_ovl.h"
@@ -3153,6 +3156,50 @@ static void mTG_give_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     int table_idx;
     Submenu_Item_c* item_p;
     int category;
+#ifdef TARGET_PC
+    mIV_Ovl_c* inv_ovl = submenu->overlay->inventory_ovl;
+
+    if (menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_CURATOR &&
+        g_pc_settings.batch_donate) {
+        table_idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
+        if (inv_ovl->item_mark_bitfield != 0 && (inv_ovl->item_mark_bitfield & (1 << table_idx)) != 0) {
+            int mark_count = 0;
+            int i;
+
+            for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++) {
+                if ((inv_ovl->item_mark_bitfield & (1 << i)) != 0) {
+                    mark_count++;
+                }
+            }
+
+            if (mark_count > 1) {
+                int count = 0;
+
+                item_p = submenu->item_p;
+                for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++, item_p++) {
+                    item_p->item = EMPTY_NO;
+                    item_p->slot_no = 0;
+                }
+
+                item_p = submenu->item_p;
+                for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++) {
+                    if ((inv_ovl->item_mark_bitfield & (1 << i)) != 0) {
+                        count++;
+                        item_p->item = Now_Private->inventory.pockets[i];
+                        item_p->slot_no = i;
+                        item_p++;
+                    }
+                }
+
+                submenu->selected_item_num = count;
+                inv_ovl->item_mark_bitfield = 0;
+                mTG_close_window(submenu, menu_info, TRUE);
+                return;
+            }
+        }
+        inv_ovl->item_mark_bitfield = 0;
+    }
+#endif
 
     table_idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
     item_p = submenu->item_p;
@@ -4306,6 +4353,13 @@ static int mTG_mark_enable_check(int menu_type, int param, int table, u8 field_t
                         res = mTG_MARK_TYPE_INV_SELL_ITEM;
                     }
                     break;
+#ifdef TARGET_PC
+                case mSM_IV_OPEN_CURATOR:
+                    if (table == mTG_TABLE_ITEM && g_pc_settings.batch_donate) {
+                        res = mTG_MARK_TYPE_INV_CURATOR_ITEM;
+                    }
+                    break;
+#endif
             }
             break;
         case mSM_OVL_MAILBOX:
@@ -4404,6 +4458,22 @@ static int mTG_mark_main_sub(Submenu* submenu, int menu_type, int param, int tab
             }
             return FALSE;
         }
+#ifdef TARGET_PC
+        case mTG_MARK_TYPE_INV_CURATOR_ITEM: {
+            *(u16**)mark_bitfield_p = &inv_ovl->item_mark_bitfield;
+            updated_mark_bitfield->field16 = 1 << table_idx;
+            *max_mark_count = mPr_POCKETS_SLOT_COUNT;
+
+            if (mode == mTG_MARK_CHK || mode == mTG_MARK_OFF || mode == mTG_MARK_CLR) {
+                return TRUE;
+            }
+
+            if ((inv_ovl->selectable_item_bitfield & (1 << table_idx)) != 0) {
+                return TRUE;
+            }
+            return FALSE;
+        }
+#endif
         case mTG_MARK_TYPE_INV_FG_MAIL:
         case mTG_MARK_TYPE_INV_MAILBOX:
         case mTG_MARK_TYPE_CPMAIL_MAIL:
