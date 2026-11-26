@@ -1,6 +1,7 @@
 #include "m_player_lib.h"
 #ifdef TARGET_PC
 #include "pc_settings.h"
+#include "m_museum_display.h"
 #endif
 
 #include "libultra/libultra.h"
@@ -30,6 +31,36 @@
 #include "ac_set_ovl_gyoei.h"
 #include "m_vibctl.h"
 #include "m_debug.h"
+
+#ifdef TARGET_PC
+static int Player_actor_GetCatchAlertMsg(int already_collected, int is_new_journal, mActor_name_t item) {
+    int mode = g_pc_settings.catch_alert;
+    int new_journal = FALSE;
+    int new_museum = FALSE;
+
+    if (already_collected || mode == PC_CATCH_ALERT_OFF) {
+        return 0;
+    }
+
+    if (mode == PC_CATCH_ALERT_JOURNAL || mode == PC_CATCH_ALERT_BOTH) {
+        new_journal = is_new_journal;
+    }
+    if (mode == PC_CATCH_ALERT_MUSEUM || mode == PC_CATCH_ALERT_BOTH) {
+        new_museum = (mMmd_GetDisplayInfo(item) == mMmd_DISPLAY_CAN_DONATE);
+    }
+
+    if (new_journal && new_museum) {
+        return PC_MSG_CATCH_NEW_BOTH;
+    }
+    if (new_journal) {
+        return PC_MSG_CATCH_NEW_JOURNAL;
+    }
+    if (new_museum) {
+        return PC_MSG_CATCH_NEW_MUSEUM;
+    }
+    return 0;
+}
+#endif
 
 static int l_skip_other_func_set_wade = FALSE;
 static xyz_t l_wade_end_pos = { 0.0f, 0.0f, 0.0f };

@@ -1803,6 +1803,9 @@ typedef struct player_main_notice_net_s {
     int exchange_flag;
     int already_collected;
     int end_effect_flag;
+#ifdef TARGET_PC
+    int catch_alert_msg;
+#endif
 } mPlayer_main_notice_net_c;
 
 typedef struct player_main_putaway_net_s {
@@ -1821,6 +1824,9 @@ typedef struct player_main_notice_rod_s {
     int exchange_flag;
     int already_collected;
     int end_effect_flag;
+#ifdef TARGET_PC
+    int catch_alert_msg;
+#endif
 } mPlayer_main_notice_rod_c;
 
 typedef struct player_main_putaway_rod_s {

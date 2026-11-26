@@ -27,6 +27,9 @@ static void Player_actor_setup_main_Notice_net(ACTOR* actor, GAME* game) {
     main_notice->already_collected = req_notice->already_collected;
 
     main_notice->end_effect_flag = FALSE;
+#ifdef TARGET_PC
+    main_notice->catch_alert_msg = 0;
+#endif
 
     label = player->item_net_catch_label;
 
@@ -58,6 +61,12 @@ static void Player_actor_setup_main_Notice_net(ACTOR* actor, GAME* game) {
             }
 
             if (idx != aINS_INSECT_TYPE_SPIRIT) {
+#ifdef TARGET_PC
+                if (idx < INSECT_ONLY_NUM) {
+                    main_notice->catch_alert_msg = Player_actor_GetCatchAlertMsg(
+                        main_notice->already_collected, !mSM_COLLECT_INSECT_GET(idx), item);
+                }
+#endif
                 mSM_COLLECT_INSECT_SET(idx);
             }
 
@@ -91,7 +100,11 @@ static void Player_actor_settle_main_Notice_net(ACTOR* actor, GAME* game) {
         idx = aINS_INSECT_TYPE_BEE;
     }
 
-    if (main_notice->already_collected != FALSE) {
+    if (main_notice->already_collected != FALSE
+#ifdef TARGET_PC
+        || main_notice->catch_alert_msg != 0
+#endif
+    ) {
         mBGMPsComp_delete_ps_fanfare(0x4B, 0x168);
     } else {
         mBGMPsComp_delete_ps_fanfare(0x28, 0x168);
@@ -170,9 +183,18 @@ static int Player_actor_MessageControl_Notice_net(ACTOR* actor, GAME* game, int 
     int choice;
     switch (main_notice->state) {
         case 0:
-            if (main_notice->already_collected) {
+            if (main_notice->already_collected
+#ifdef TARGET_PC
+                || main_notice->catch_alert_msg != 0
+#endif
+            ) {
                 if (end_flag != FALSE && mMsg_Check_MainNormalContinue(win)) {
+#ifdef TARGET_PC
+                    int next_msg = main_notice->already_collected ? 0xA4F : main_notice->catch_alert_msg;
+                    mMsg_Set_continue_msg_num(win, next_msg);
+#else
                     mMsg_Set_continue_msg_num(win, 0xA4F);
+#endif
                     mMsg_Unset_LockContinue(win);
                     main_notice->state = 1;
                 }
