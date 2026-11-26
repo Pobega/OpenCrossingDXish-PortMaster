@@ -77,6 +77,7 @@ typedef struct {
     int batch_donate;     /* 1 = allow marking multiple items in Blathers' donation pocket menu */
     int ordinances_enabled;/* 1 = Post Office terminal can enact Town Ordinances */
     int ordinance;        /* PCOrdinance: 0=off, 1=early bird, 2=night owl, 3=bell boom, 4=beautiful */
+    int tool_shake;       /* 1 = shake trees while holding net, rod, or shovel */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */
