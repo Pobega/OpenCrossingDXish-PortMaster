@@ -323,6 +323,22 @@ static int mMsg_Count_MsgData(u8* data) {
 }
 
 #ifdef TARGET_PC
+static char s_pc_dynamic_msg[256] = "";
+static int s_pc_dynamic_continue = TRUE;
+
+extern void mMsg_SetDynamicText(const char* text, int is_continue) {
+    int i = 0;
+
+    if (text != NULL) {
+        while (text[i] != '\0' && i < (int)sizeof(s_pc_dynamic_msg) - 1) {
+            s_pc_dynamic_msg[i] = text[i];
+            i++;
+        }
+    }
+    s_pc_dynamic_msg[i] = '\0';
+    s_pc_dynamic_continue = is_continue;
+}
+
 static int mMsg_LoadSyntheticText(mMsg_Data_c* msg_data, int index, int cut, const char* text, int is_continue) {
     int pos = 0;
 
@@ -426,6 +442,10 @@ static int mMsg_LoadSyntheticMsg(mMsg_Data_c* msg_data, int index, int cut) {
 
     if (index == PC_MSG_FOSSIL_ID_UNLOCK) {
         return mMsg_LoadFossilUnlockMsg(msg_data, index, cut);
+    }
+
+    if (index == PC_MSG_DYNAMIC) {
+        return mMsg_LoadSyntheticText(msg_data, index, cut, s_pc_dynamic_msg, s_pc_dynamic_continue);
     }
 
     return FALSE;

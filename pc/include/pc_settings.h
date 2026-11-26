@@ -56,6 +56,7 @@ typedef struct {
     int shop_catalog_tag; /* 1 = show an "In Catalog" badge when inspecting cataloged shop items */
     int catch_alert;      /* PCCatchAlert: 0=off, 1=journal, 2=museum, 3=both */
     int instant_fossil_id;/* PCFossilIdMode: 0=off, 1=after 15 donations, 2=always */
+    int batch_donate;     /* 1 = allow marking multiple items in Blathers' donation pocket menu */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */
