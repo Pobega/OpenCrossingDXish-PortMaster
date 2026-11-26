@@ -11,6 +11,14 @@
 #include "sys_matrix.h"
 #ifdef TARGET_PC
 #include "pc_bswap.h"
+#include "pc_settings.h"
+
+/* 1 = armed (waiting for dialogue box to appear), 2 = visible, 0 = off */
+static int s_mMsg_shop_catalog_badge = 0;
+
+extern void mMsg_SetShopCatalogBadge(int active) {
+    s_mMsg_shop_catalog_badge = active ? 1 : 0;
+}
 #endif
 
 static u32 Msg_table_rom_start = 0;
@@ -77,6 +85,17 @@ static void mMsg_Main_Window(mMsg_Window_c* msg_p, GAME* game) {
 
         (*proc[idx])(msg_p, game);
     }
+#ifdef TARGET_PC
+    if (!mMsg_Check_main_hide(msg_p)) {
+        if (s_mMsg_shop_catalog_badge == 1) {
+            s_mMsg_shop_catalog_badge = 2;
+        }
+    } else {
+        if (s_mMsg_shop_catalog_badge == 2) {
+            s_mMsg_shop_catalog_badge = 0;
+        }
+    }
+#endif
 }
 
 static void mMsg_Draw_Window(mMsg_Window_c* msg_p, GAME* game) {

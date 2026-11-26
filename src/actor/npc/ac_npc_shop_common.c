@@ -531,6 +531,9 @@ static void aNSC_set_item_str(ACTOR* actorx) {
     value = mSP_ItemNo2ItemPrice(item);
     aNSC_set_value_str(value, 4);
     shop_common->value = value;
+#ifdef TARGET_PC
+    mMsg_SetShopCatalogBadge(mSP_CollectCheck((mActor_name_t)item) ? 1 : 0);
+#endif
 }
 
 static void aNSC_set_pw_password_str(NPC_SHOP_COMMON_ACTOR* shop_common) {
@@ -1102,6 +1105,9 @@ static void aNSC_set_talk_info_sell_item(ACTOR* actorx) {
 }
 
 static void aNSC_set_talk_info_message_ctrl(ACTOR* actorx) {
+#ifdef TARGET_PC
+    mMsg_SetShopCatalogBadge(0);
+#endif
     mDemo_Set_msg_num(aNSC_get_msg_no(aNSC_MSG_INTERACT_START));
 }
 
@@ -1109,11 +1115,17 @@ static void aNSC_set_talk_info_message_ctrl(ACTOR* actorx) {
 
 static void aNSC_set_talk_info_message_ctrl_aprilfool(ACTOR* actorx, GAME* game) {
     int msg_num = Common_Get(clip).aprilfool_control_clip->get_msg_num_proc(SP_NPC_SHOP_MASTER, 0);
+#ifdef TARGET_PC
+    mMsg_SetShopCatalogBadge(0);
+#endif
     mDemo_Set_msg_num(msg_num);
 }
 
 static void aNSC_set_talk_info_message_ctrl_tokubai() {
     int msg_num = aNSC_get_msg_no(aNSC_MSG_GREET_DEPART);
+#ifdef TARGET_PC
+    mMsg_SetShopCatalogBadge(0);
+#endif
     mDemo_Set_msg_num(msg_num);
 }
 
@@ -1122,6 +1134,9 @@ static void aNSC_set_talk_info_message_ctrl_tokubai() {
 #ifdef aNSC_MAMEDANUKI
 
 static void aNSC_set_talk_info_fukubiki(ACTOR* actorx) {
+#ifdef TARGET_PC
+    mMsg_SetShopCatalogBadge(0);
+#endif
     mDemo_Set_camera(CAMERA2_PROCESS_NORMAL);
     mDemo_Set_msg_num(0x10E2);
 }

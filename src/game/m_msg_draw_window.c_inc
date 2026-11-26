@@ -58,6 +58,64 @@ static void mMsg_DrawWindowClientName(mMsg_Window_c* msg_p, GAME* game, int mode
   );
 }
 
+#ifdef TARGET_PC
+static void mMsg_DrawCatalogBadgeWindow(mMsg_Window_c* msg_p, GAME* game, int mode) {
+  GRAPH* graph = game->graph;
+  (void)msg_p;
+
+  Matrix_push();
+  Matrix_scale(-1.0f, 1.0f, 1.0f, MTX_MULT);
+
+  OPEN_DISP(graph);
+
+  if (mode == mFont_MODE_FONT) {
+    gSPMatrix(NOW_FONT_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+    gDPSetPrimColor(NOW_FONT_DISP++, 0, 255, 160, 215, 30, 255);
+    gSPDisplayList(NOW_FONT_DISP++, con_kaiwaname_modelT);
+  }
+  else {
+    gSPMatrix(NOW_POLY_OPA_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+    gDPSetPrimColor(NOW_POLY_OPA_DISP++, 0, 255, 160, 215, 30, 255);
+    gSPDisplayList(NOW_POLY_OPA_DISP++, con_kaiwaname_modelT);
+  }
+
+  CLOSE_DISP(graph);
+
+  Matrix_pull();
+
+  OPEN_DISP(graph);
+
+  if (mode == mFont_MODE_FONT) {
+    gSPMatrix(NOW_FONT_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+  }
+  else {
+    gSPMatrix(NOW_POLY_OPA_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+  }
+
+  CLOSE_DISP(graph);
+}
+
+static void mMsg_DrawCatalogBadgeText(mMsg_Window_c* msg_p, GAME* game, int mode) {
+  static const u8 label[] = { 'I', 'n', ' ', 'C', 'a', 't', 'a', 'l', 'o', 'g' };
+  const int len = 10;
+  f32 width = mFont_GetStringWidth((u8*)label, len, TRUE);
+  f32 scale_x = (width > 68.0f) ? (68.0f / width) : 1.0f;
+  f32 badge_x = 223.0f - (width * scale_x) * 0.5f;
+
+  mFont_SetLineStrings_AndSpace(
+    game,
+    (u8*)label, len,
+    badge_x, msg_p->nameplate_y,
+    50, 90, 0, 255,
+    FALSE,
+    TRUE,
+    TRUE,
+    scale_x, 1.0f,
+    mode
+  );
+}
+#endif
+
 static void mMsg_DrawWindowTurnButton(mMsg_Window_c* msg_p, GAME* game, int mode) {
   if (msg_p->show_continue_button != FALSE && msg_p->lock_continue == FALSE) {
     mFont_SetMarkChar(
@@ -75,6 +133,9 @@ static void mMsg_DrawWindowTurnButton(mMsg_Window_c* msg_p, GAME* game, int mode
 static void mMsg_DrawWindowBody(mMsg_Window_c* msg_p, GAME* game, int mode) {
   GRAPH* graph = game->graph;
   rgba_t* window_background_color = &msg_p->window_background_color;
+#ifdef TARGET_PC
+  int show_catalog = (s_mMsg_shop_catalog_badge == 2 && g_pc_settings.shop_catalog_tag);
+#endif
 
   OPEN_DISP(graph);
 
@@ -85,8 +146,21 @@ static void mMsg_DrawWindowBody(mMsg_Window_c* msg_p, GAME* game, int mode) {
 
     if (msg_p->show_actor_name) {
       mMsg_DrawNameWindow(msg_p, game, mode);
+    }
+#ifdef TARGET_PC
+    if (show_catalog) {
+      mMsg_DrawCatalogBadgeWindow(msg_p, game, mode);
+    }
+#endif
+
+    if (msg_p->show_actor_name) {
       mMsg_DrawWindowClientName(msg_p, game, mode);
     }
+#ifdef TARGET_PC
+    if (show_catalog) {
+      mMsg_DrawCatalogBadgeText(msg_p, game, mode);
+    }
+#endif
 
     mMsg_DrawWindowTurnButton(msg_p, game, mode);
   }
@@ -97,8 +171,21 @@ static void mMsg_DrawWindowBody(mMsg_Window_c* msg_p, GAME* game, int mode) {
 
     if (msg_p->show_actor_name) {
       mMsg_DrawNameWindow(msg_p, game, mode);
+    }
+#ifdef TARGET_PC
+    if (show_catalog) {
+      mMsg_DrawCatalogBadgeWindow(msg_p, game, mode);
+    }
+#endif
+
+    if (msg_p->show_actor_name) {
       mMsg_DrawWindowClientName(msg_p, game, mode);
     }
+#ifdef TARGET_PC
+    if (show_catalog) {
+      mMsg_DrawCatalogBadgeText(msg_p, game, mode);
+    }
+#endif
 
     mMsg_DrawWindowTurnButton(msg_p, game, mode);
   }
