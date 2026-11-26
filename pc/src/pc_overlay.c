@@ -567,9 +567,7 @@ void pc_overlay_boot_error_frame(const char* const* lines, int n_lines) {
 }
 
 void pc_overlay_draw(void) {
-    if (!ov_prog) return;
-
-    if (!g_pc_settings.show_fps) return;
+    if (!ov_prog || !g_pc_settings.show_fps) return;
 
     /* ---- Save GL state ---- */
     GLint sv_prog, sv_vao, sv_vbo, sv_tex, sv_active_tex, sv_vp[4], sv_bsrc, sv_bdst;

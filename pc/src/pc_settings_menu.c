@@ -15,11 +15,13 @@
 #include "pc_platform.h"
 #include "pc_settings.h"
 #include "pc_keybindings.h"
+#include "pc_pause_menu.h"
 #include "pc_text_draw.h"
 
 #include "game.h"
 #include "graph.h"
 #include "m_font.h"
+#include "m_msg.h"
 #include "m_rcp.h"
 #include "main.h" /* SCREEN_WIDTH_F */
 #include "THA_GA.h"
@@ -53,6 +55,7 @@ enum {
     ITEM_ENDLESS_ACRES,
     ITEM_BELLS_TO_WALLET,
     ITEM_MERGE_BELLS,
+    ITEM_CATALOG_TAG,
     ITEM_SHOP_UPGRADE,
     ITEM_RESETTI,
     ITEM_SHADOWS,
@@ -91,6 +94,7 @@ static const Item tab_game_items[] = {
     { "Endless acres",   ITEM_ENDLESS_ACRES },
     { "Bells to wallet", ITEM_BELLS_TO_WALLET },
     { "Merge bells",     ITEM_MERGE_BELLS },
+    { "Catalog tag",     ITEM_CATALOG_TAG },
     { "Shop upgrade",    ITEM_SHOP_UPGRADE },
     { "Resetti",         ITEM_RESETTI },
 };
@@ -189,6 +193,7 @@ static void item_cycle(int id, int dir) {
         case ITEM_ENDLESS_ACRES:   p->borderless_acres ^= 1; break;
         case ITEM_BELLS_TO_WALLET: p->bells_to_wallet ^= 1; break;
         case ITEM_MERGE_BELLS:     p->merge_bells ^= 1; break;
+        case ITEM_CATALOG_TAG:     p->shop_catalog_tag ^= 1; break;
         case ITEM_SHOP_UPGRADE:    p->shop_no_visitor ^= 1; break;
         case ITEM_RESETTI:         p->disable_resetti ^= 1; break;
         case ITEM_SHADOWS: {
@@ -237,6 +242,7 @@ static void item_format(int id, char* buf, size_t n) {
         case ITEM_ENDLESS_ACRES:   snprintf(buf, n, "%s", on_off(p->borderless_acres)); break;
         case ITEM_BELLS_TO_WALLET: snprintf(buf, n, "%s", on_off(p->bells_to_wallet)); break;
         case ITEM_MERGE_BELLS:     snprintf(buf, n, "%s", on_off(p->merge_bells)); break;
+        case ITEM_CATALOG_TAG:     snprintf(buf, n, "%s", on_off(p->shop_catalog_tag)); break;
         case ITEM_SHOP_UPGRADE:    snprintf(buf, n, "%s", p->shop_no_visitor ? "No visitor" : "Original"); break;
         case ITEM_RESETTI:         snprintf(buf, n, "%s", p->disable_resetti ? "Disabled" : "Enabled"); break;
         case ITEM_SHADOWS: {
@@ -284,6 +290,7 @@ static int item_changed(int id) {
         case ITEM_ENDLESS_ACRES:   return p->borderless_acres != g->borderless_acres;
         case ITEM_BELLS_TO_WALLET: return p->bells_to_wallet != g->bells_to_wallet;
         case ITEM_MERGE_BELLS:     return p->merge_bells != g->merge_bells;
+        case ITEM_CATALOG_TAG:     return p->shop_catalog_tag != g->shop_catalog_tag;
         case ITEM_SHOP_UPGRADE:    return p->shop_no_visitor != g->shop_no_visitor;
         case ITEM_RESETTI:         return p->disable_resetti != g->disable_resetti;
         case ITEM_SHADOWS:         return p->shadow_quality != g->shadow_quality;
@@ -806,6 +813,7 @@ static const char* item_help(int id) {
         case ITEM_ENDLESS_ACRES:   return "Walk on between acres without a stop";
         case ITEM_BELLS_TO_WALLET: return "Bell bags you pick up go to your wallet";
         case ITEM_MERGE_BELLS:     return "Combine Bell bags in your pockets when wallet is full";
+        case ITEM_CATALOG_TAG:     return "Shows In Catalog on Nook items you already own";
         case ITEM_SHOP_UPGRADE:    return "No visitor: Nookington's without one";
         case ITEM_RESETTI:         return "Mr. Resetti visits if you skip saving";
         case ITEM_SHADOWS:         return "Fewer shadows draw faster";
@@ -957,5 +965,67 @@ void pc_settings_menu_draw(struct game_s* game, int with_dim_backdrop) {
         s_logged_room = 1;
         printf("[MENU] Options drawn: font list %d bytes free, poly %d\n",
                THA_GA_getFreeBytes(&graph->font_thaga), THA_GA_getFreeBytes(&graph->polygon_opaque_thaga));
+    }
+}
+
+/* 1 = armed (waiting for dialogue box to appear), 2 = visible, 0 = off */
+static int s_shop_catalog_badge = 0;
+
+void pc_shop_catalog_badge_set(int active) {
+    s_shop_catalog_badge = active ? 1 : 0;
+}
+
+void pc_shop_catalog_badge_draw(struct game_s* game) {
+    static const char label[] = "In Catalog";
+    mMsg_Window_c* msg_win = mMsg_Get_base_window_p();
+    int msg_visible = (msg_win != NULL && !mMsg_Check_main_hide(msg_win));
+
+    if (msg_visible && s_shop_catalog_badge == 1) {
+        s_shop_catalog_badge = 2;
+    } else if (!msg_visible && s_shop_catalog_badge == 2) {
+        s_shop_catalog_badge = 0;
+    }
+
+    if (s_shop_catalog_badge != 2 || !g_pc_settings.shop_catalog_tag ||
+        !msg_visible || !msg_win->draw_flag || msg_win->window_scale < 0.75f ||
+        g_pc_paused || pc_settings_menu_active() ||
+        !game || !game->graph || game->disable_display || g_pc_frameskip_active) {
+        return;
+    }
+
+    {
+        const f32 text_scale = 0.85f;
+        const f32 ph = 16.0f;
+        const f32 radius = ph * 0.5f;
+        const f32 accent_d = 2.6f;
+        f32 tw = ui_text_w(label, text_scale);
+        f32 pw = 15.0f + tw + 8.0f;
+        f32 box_right = msg_win->center_x + msg_win->width * 0.5f;
+        f32 box_top = msg_win->center_y - msg_win->height * 0.5f;
+        f32 px = box_right - pw - 6.0f;
+        f32 py = box_top - ph - 3.0f;
+        f32 cx, cy;
+
+        if (px < 8.0f) px = 8.0f;
+        if (px + pw > SCREEN_WIDTH_F - 8.0f) px = SCREEN_WIDTH_F - 8.0f - pw;
+        if (py < 8.0f) py = 8.0f;
+        if (py + ph > SCREEN_HEIGHT_F - 8.0f) py = SCREEN_HEIGHT_F - 8.0f - ph;
+
+        cx = px + 9.0f;
+        cy = py + ph * 0.5f;
+
+        mFont_SetMatrix(game->graph, mFont_MODE_FONT);
+        s_ui.game = game;
+        s_ui.nv = s_ui.nt = 0;
+
+        /* Soft shadow, warm parchment pill with thin leaf-green border, diamond accent */
+        ui_rrect(px + 1.5f, py + 2.0f, px + pw + 1.5f, py + ph + 2.0f, radius, k_shadow, k_shadow);
+        ui_box(px, py, px + pw, py + ph, radius, 1.5f, k_leaf_bot, k_paper_top, k_paper_bot);
+        ui_tri(cx, cy - accent_d, cx + accent_d, cy, cx, cy + accent_d, k_leaf_bot);
+        ui_tri(cx, cy - accent_d, cx, cy + accent_d, cx - accent_d, cy, k_leaf_bot);
+        ui_text(label, px + 14.5f, py + 0.5f, k_ink, text_scale);
+
+        ui_flush();
+        mFont_UnSetMatrix(game->graph, mFont_MODE_FONT);
     }
 }

@@ -30,6 +30,11 @@ int  pc_settings_menu_cancel(void);
  * behind the page. The caller has already loaded the font projection. */
 void pc_settings_menu_draw(struct game_s* game, int with_dim_backdrop);
 
+/* Native 320x240 Animal Crossing-style "In Catalog" badge for Nook's shops.
+ * set(1) arms waiting for the dialogue box; draw() runs in the 2D font pass. */
+void pc_shop_catalog_badge_set(int active);
+void pc_shop_catalog_badge_draw(struct game_s* game);
+
 #ifdef __cplusplus
 }
 #endif
