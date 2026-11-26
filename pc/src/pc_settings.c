@@ -18,6 +18,7 @@ PCSettings g_pc_settings = {
     .fullscreen    = 0,
     .vsync         = 0,
     .msaa          = 4,
+    .aspect_ratio  = PC_ASPECT_AUTO,
     .preload_textures = 2,  /* preload + cache file (only acts when a texture pack exists) */
     .frameskip = 0,
     .verbose = 0,
@@ -78,6 +79,8 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Anti-aliasing samples: 0 = off, 2, 4, or 8\n"
     "msaa = 4\n"
+    "# Screen aspect ratio: 0 = Auto, 1 = 4:3, 2 = 3:2, 3 = 16:9\n"
+    "aspect_ratio = 0\n"
     "\n"
     "[Enhancements]\n"
     "# Preload HD textures at startup: 0 = off (load on demand), 1 = preload, 2 = preload + cache file (fastest)\n"
@@ -199,6 +202,9 @@ static void apply_setting(const char* key, const char* value) {
     } else if (strcmp(key, "msaa") == 0) {
         if (val == 0 || val == 2 || val == 4 || val == 8)
             g_pc_settings.msaa = val;
+    } else if (strcmp(key, "aspect_ratio") == 0) {
+        if (val >= 0 && val < PC_ASPECT_COUNT)
+            g_pc_settings.aspect_ratio = val;
     } else if (strcmp(key, "preload_textures") == 0) {
         if (val >= 0 && val <= 2) g_pc_settings.preload_textures = val;
     } else if (strcmp(key, "frameskip") == 0) {
@@ -312,6 +318,8 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Anti-aliasing samples: 0 = off, 2, 4, or 8\n");
     fprintf(f, "msaa = %d\n", g_pc_settings.msaa);
+    fprintf(f, "# Screen aspect ratio: 0 = Auto, 1 = 4:3, 2 = 3:2, 3 = 16:9\n");
+    fprintf(f, "aspect_ratio = %d\n", g_pc_settings.aspect_ratio);
     fprintf(f, "\n");
     fprintf(f, "[Enhancements]\n");
     fprintf(f, "# Preload HD textures at startup: 0 = off (load on demand), 1 = preload, 2 = preload + cache file (fastest)\n");

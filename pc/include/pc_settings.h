@@ -22,12 +22,21 @@ typedef enum {
     PC_ORDINANCE_COUNT = 5,
 } PCOrdinance;
 
+typedef enum {
+    PC_ASPECT_AUTO = 0,
+    PC_ASPECT_4_3 = 1,
+    PC_ASPECT_3_2 = 2,
+    PC_ASPECT_16_9 = 3,
+    PC_ASPECT_COUNT = 4,
+} PCAspectMode;
+
 typedef struct {
     int window_width;
     int window_height;
     int fullscreen;       /* 0=windowed, 1=fullscreen, 2=borderless */
     int vsync;            /* 0=off, 1=on */
     int msaa;             /* 0=off, 2/4/8=samples */
+    int aspect_ratio;     /* PCAspectMode: 0=auto, 1=4:3, 2=3:2, 3=16:9 */
     int preload_textures; /* 0=off (load on demand), 1=on (load all at startup), 2=on + cache file */
     int frameskip;        /* legacy: mapped to fps_target on load */
     int verbose;          /* 0=off, 1=on */

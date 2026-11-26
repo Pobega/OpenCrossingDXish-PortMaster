@@ -337,7 +337,7 @@ extern int Actor_draw_actor_no_culling_check2(ACTOR* actor, xyz_t* camera_pos, f
         /* Widescreen hor+ widens the rendered frustum.  The projection matrix
          * used to compute camera_pos is the original 4:3 one, so the NDC X
          * edge (1.0) is too narrow.  Extend by the aspect ratio correction. */
-        f32 x_edge = (f32)g_pc_window_w / (f32)g_pc_window_h
+        f32 x_edge = pc_platform_target_aspect()
                    / ((f32)PC_GC_WIDTH / (f32)PC_GC_HEIGHT);
         if (x_edge < 1.0f) x_edge = 1.0f;
 #else
