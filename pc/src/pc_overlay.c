@@ -3,6 +3,9 @@
 #include "pc_platform.h"
 #include "pc_overlay.h"
 #include "pc_settings.h"
+#include "pc_pause_menu.h"
+#include "pc_settings_menu.h"
+#include "m_msg.h"
 
 /* ---- Vertex type ---- */
 typedef struct { float x, y, u, v, r, g, b, a; } OvVtx;
@@ -24,6 +27,9 @@ static int    ov_logo_w = 0, ov_logo_h = 0;
 /* ---- FPS state ---- */
 static double ov_fps   = 60.0;
 static double ov_speed = 100.0;
+
+/* ---- Shop catalog badge state ---- */
+static int ov_shop_catalog_badge = 0;
 
 /* ---- Embedded shaders ---- */
 #ifdef PC_USE_GLES
@@ -253,6 +259,57 @@ static void draw_fps(float cw, float ch, float pad) {
     ov_quad(px, py, pw, ph, BG_U, BG_V, BG_U, BG_V, 0, 0, 0, 0.65f);
     ov_string(line1, px + pad, py + pad, cw, ch, 1, 1, 1, 1);
     ov_string(line2, px + pad, py + pad + ch + pad, cw, ch, 0.8f, 0.8f, 0.8f, 1);
+}
+
+static void draw_shop_catalog_badge(const mMsg_Window_c* msg_win, float cw, float ch, int scale) {
+    static const char label[] = "In Catalog";
+    const int len = 10;
+
+    int game_x = 0, game_y = 0, game_w = g_pc_window_w, game_h = g_pc_window_h;
+    if (g_pc_scale_mode == 1 && (g_pc_render_w < g_pc_window_w || g_pc_render_h < g_pc_window_h)) {
+        game_w = g_pc_render_w;
+        game_h = g_pc_render_h;
+        game_x = (g_pc_window_w - game_w) / 2;
+        game_y = (g_pc_window_h - game_h) / 2;
+        if (game_x < 0) game_x = 0;
+        if (game_y < 0) game_y = 0;
+    }
+
+    float ui_x = (float)game_x;
+    float ui_w = (float)game_w;
+    float aspect = (game_h > 0) ? ((float)game_w / (float)game_h) : (4.0f / 3.0f);
+    if (aspect > (4.0f / 3.0f) + 0.001f) {
+        ui_w = (float)game_h * (4.0f / 3.0f);
+        ui_x = (float)game_x + ((float)game_w - ui_w) * 0.5f;
+    }
+
+    float right_ui = msg_win->center_x + msg_win->width * 0.5f;
+    float top_ui   = msg_win->center_y - msg_win->height * 0.5f;
+    float box_right = ui_x + (right_ui / 320.0f) * ui_w;
+    float box_top   = (float)game_y + (top_ui / 240.0f) * (float)game_h;
+
+    float pad_x  = 5.0f * (float)scale;
+    float pad_y  = 3.0f * (float)scale;
+    float border = (float)scale;
+    float pw     = (float)len * cw + 2.0f * pad_x;
+    float ph     = ch + 2.0f * pad_y;
+    float px     = box_right - pw - 4.0f * (float)scale;
+    float py     = box_top - ph - 3.0f * (float)scale;
+
+    if (px < border) px = border;
+    if (px + pw + border > (float)g_pc_window_w) px = (float)g_pc_window_w - pw - border;
+    if (py < border) py = border;
+    if (py + ph + border > (float)g_pc_window_h) py = (float)g_pc_window_h - ph - border;
+
+    ov_quad(px - border, py - border, pw + 2.0f * border, ph + 2.0f * border,
+            BG_U, BG_V, BG_U, BG_V, 0.48f, 0.78f, 0.24f, 0.95f);
+    ov_quad(px, py, pw, ph, BG_U, BG_V, BG_U, BG_V, 0.11f, 0.27f, 0.14f, 0.90f);
+    ov_string(label, px + pad_x, py + pad_y, cw, ch, 1.0f, 1.0f, 1.0f, 1.0f);
+}
+
+void pc_overlay_set_shop_catalog_badge(int active) {
+    /* 1 = armed (waiting for dialogue box to appear), 2 = visible, 0 = off. */
+    ov_shop_catalog_badge = active ? 1 : 0;
 }
 
 /* ---- Public API ---- */
@@ -567,9 +624,19 @@ void pc_overlay_boot_error_frame(const char* const* lines, int n_lines) {
 }
 
 void pc_overlay_draw(void) {
-    if (!ov_prog) return;
+    mMsg_Window_c* msg_win = mMsg_Get_base_window_p();
+    int msg_visible = (msg_win != NULL && !mMsg_Check_main_hide(msg_win));
+    if (msg_visible && ov_shop_catalog_badge == 1) {
+        ov_shop_catalog_badge = 2;
+    } else if (!msg_visible && ov_shop_catalog_badge == 2) {
+        ov_shop_catalog_badge = 0;
+    }
 
-    if (!g_pc_settings.show_fps) return;
+    int draw_badge = (ov_shop_catalog_badge == 2) && g_pc_settings.shop_catalog_tag &&
+                     msg_visible && !g_pc_paused && !pc_settings_menu_active();
+
+    if (!ov_prog) return;
+    if (!g_pc_settings.show_fps && !draw_badge) return;
 
     /* ---- Save GL state ---- */
     GLint sv_prog, sv_vao, sv_vbo, sv_tex, sv_active_tex, sv_vp[4], sv_bsrc, sv_bdst;
@@ -607,7 +674,12 @@ void pc_overlay_draw(void) {
 
     ov_nv = 0;
 
-    draw_fps(cw, ch, pad);
+    if (g_pc_settings.show_fps) {
+        draw_fps(cw, ch, pad);
+    }
+    if (draw_badge) {
+        draw_shop_catalog_badge(msg_win, cw, ch, scale);
+    }
 
     /* ---- Upload & draw ---- */
     if (ov_nv > 0) {

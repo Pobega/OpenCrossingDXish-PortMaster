@@ -46,6 +46,7 @@ PCSettings g_pc_settings = {
     .bells_to_wallet        = 1,
     .merge_bells            = 1,
     .skip_boat_song         = 1,
+    .shop_catalog_tag       = 1,
     .shop_no_visitor        = 1,  /* matches every build since March (the check was removed) */
     .nes_aspect             = 1,
 };
@@ -121,6 +122,9 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Hold B during Kapp'n's boat song to skip to the wharf: 0 = off, 1 = on\n"
     "skip_boat_song = 1\n"
+    "\n"
+    "# Show \"In Catalog\" badge in Tom Nook's shop: 0 = off, 1 = on\n"
+    "shop_catalog_tag = 1\n"
     "\n"
     "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n"
     "shop_no_visitor = 1\n"
@@ -248,6 +252,8 @@ static void apply_setting(const char* key, const char* value) {
         if (val == 0 || val == 1) g_pc_settings.merge_bells = val;
     } else if (strcmp(key, "skip_boat_song") == 0) {
         if (val == 0 || val == 1) g_pc_settings.skip_boat_song = val;
+    } else if (strcmp(key, "shop_catalog_tag") == 0) {
+        if (val == 0 || val == 1) g_pc_settings.shop_catalog_tag = val;
     } else if (strcmp(key, "shop_no_visitor") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_no_visitor = val;
     } else if (strcmp(key, "borderless_acres") == 0) {
@@ -374,6 +380,9 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Hold B during Kapp'n's boat song to skip to the wharf: 0 = off, 1 = on\n");
     fprintf(f, "skip_boat_song = %d\n", g_pc_settings.skip_boat_song);
+    fprintf(f, "\n");
+    fprintf(f, "# Show \"In Catalog\" badge in Tom Nook's shop: 0 = off, 1 = on\n");
+    fprintf(f, "shop_catalog_tag = %d\n", g_pc_settings.shop_catalog_tag);
     fprintf(f, "\n");
     fprintf(f, "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n");
     fprintf(f, "shop_no_visitor = %d\n", g_pc_settings.shop_no_visitor);

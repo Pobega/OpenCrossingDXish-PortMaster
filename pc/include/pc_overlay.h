@@ -14,6 +14,7 @@ void pc_overlay_boot_splash(const char* msg);
 /* Loading screen at a boot step: progress 0..1 and what's happening. */
 void pc_overlay_boot_progress(float frac, const char* label);
 void pc_overlay_boot_error_frame(const char* const* lines, int n_lines);
+void pc_overlay_set_shop_catalog_badge(int active);
 
 
 #ifdef __cplusplus
