@@ -1,33 +1,61 @@
+# OpenCrossingDXish-PortMaster
+
 <p align="center">
   <img src="docs/logo.svg" alt="OpenCrossing Anbernic" width="640">
 </p>
 
 <p align="center">
-  <a href="https://github.com/TechProGabe/OpenCrossing-Anbernic/releases/latest"><img src="https://img.shields.io/github/v/release/TechProGabe/OpenCrossing-Anbernic?color=4ea83a" alt="latest release"></a>
-  <a href="https://github.com/TechProGabe/OpenCrossing-Anbernic/releases"><img src="https://img.shields.io/github/downloads/TechProGabe/OpenCrossing-Anbernic/total?color=f59e1b" alt="downloads"></a>
+  <a href="https://github.com/Pobega/OpenCrossingDXish-PortMaster/releases"><img src="https://img.shields.io/github/v/release/Pobega/OpenCrossingDXish-PortMaster?include_prereleases&color=4ea83a" alt="latest release"></a>
+  <a href="https://github.com/TechProGabe/OpenCrossing-Anbernic"><img src="https://img.shields.io/badge/fork%20of-OpenCrossing--Anbernic%20v0.6.0-3b82f6" alt="fork of OpenCrossing-Anbernic"></a>
   <img src="https://img.shields.io/badge/device-Anbernic%20H700-8a5526" alt="device: Anbernic H700">
-  <img src="https://img.shields.io/badge/disc-not%20included-lightgrey" alt="disc not included">
+  <img src="https://img.shields.io/badge/disc-vanilla%20GAFE01%20only-lightgrey" alt="vanilla GAFE01 disc">
 </p>
 
-Animal Crossing for the GameCube, running natively on Anbernic handhelds. No emulator. The game's own decompiled C code runs on the handheld's CPU, and a translation layer turns GameCube graphics calls into OpenGL ES.
+> **This is a community Quality-of-Life fork** of **[TechProGabe/OpenCrossing-Anbernic](https://github.com/TechProGabe/OpenCrossing-Anbernic)** (based on `v0.6.0`). For the main upstream project, hardware support updates, and core renderer work, see [upstream](https://github.com/TechProGabe/OpenCrossing-Anbernic).
 
-It runs close to 60 fps in town on an RG-34XX SP, and the NES games in your house work too. Expect the odd bug and save often.
+**OpenCrossingDXish-PortMaster** brings true-to-spirit *Animal Crossing Deluxe* quality-of-life improvements to the native PortMaster (`armhf`) GameCube port while preserving **100% vanilla USA (`GAFE01`) disc compatibility** and **100% vanilla Dolphin `.gci` save compatibility**. Almost every gameplay change can be toggled individually in the in-game Options menu (`Game` tab).
 
-Maintained by [TechProGabe](https://github.com/TechProGabe) and [Dia2809](https://github.com/Dia2809).
+## What's Different in This Fork
+
+### Museum Donation Filter
+- **Donation Filter** (`Game -> Museum filter`, default `Off`): When enabled, Blathers' donation menu only highlights undonated exhibits and unidentified fossils while dimming already-donated items and forged paintings.
+
+### Town Ordinances
+- **Post Office e-Reader Terminal Ordinances** (`Game -> Ordinances`, default `On`): Use the e-Reader Terminal in the Post Office to enact a Town Ordinance for **20,000 Bells** (repealing is free):
+  - **Early Bird**: Shops open earlier and villagers wake up earlier.
+  - **Night Owl**: Tom Nook's and Able Sisters stay open later and villagers stay up later.
+  - **Beautiful Town**: Stops cockroaches from spawning in your house and cuts down on weeds.
+  - **Bell Boom**: Boosts item buy and sell prices around town.
+- **Per-Town Sidecar Storage**: Active ordinances are saved in a `land_id`-keyed sidecar file (`save/card_a/ordinance.ini`) synced with Gyroid saves. Your `.gci` files remain 100% vanilla Dolphin-compatible and ordinances never leak across towns or memory cards.
+
+### Animal Island Without a GBA
+- **Solo Island Visits** (always on): Kapp'n waits at the dock without needing a Game Boy Advance or Link Cable connected, so you can name and visit Animal Island anytime.
+
+### Everyday Quality of Life
+- **New Bug & Fish Catch Alert** (`Game -> Catch alert`: `Both` / `Museum` / `Journal` / `Off`, default `Both`): Celebrates brand-new species with a fist-pump and fanfare, and reminds you when you catch something you haven't donated to the museum yet (chains cleanly into full-pocket swap/release and ignores fishing trash).
+- **Native `"In Catalog"` Badge at Tom Nook's** (`Game -> Catalog tag`, default `On`): Displays a native in-game `"In Catalog"` nameplate pill above the dialogue box when inspecting furniture, clothing, wallpaper, or carpets you already own.
+- **Auto-Merge Bell Bags** (`Game -> Merge bells`, default `On`): When your wallet is full, picking up Bell bags automatically merges loose bags in your pockets (up to 30,000 Bell bags) and frees slots without triggering the full-pocket swap prompt.
+- **Shake Trees While Holding Tools** (`Game -> Tool shake`, default `On`): Shake trees without putting away your net, fishing rod, or shovel first.
+- **Quick Tool Switch** (`Game -> Quick tools`, default `On`): Outdoors, tap `R2` / `L2` to cycle through core tools in your pockets (net, rod, shovel, axe, golden tools) or press `L2 + R2` together to put away what you're holding.
+- **Indoor Letter Multi-Select & Discard** (always on): Multi-select read letters (without attached presents) indoors and throw them away all at once.
+
+### Display & Options Menu
+- **True Aspect Ratio Viewport** (`Video -> Aspect`: `Auto` / `4:3` / `3:2` / `16:9`, default `Auto`): Switch between full-panel `Auto` or exact letterboxed/pillarboxed aspect ratios with matching 3D projection and frustum culling.
+- **Scrollable Options Menu**: Smoothly scrolls the expanded `Game` tab while keeping upstream's 5-tab (`Video` / `Audio` / `Input` / `Game` / `Perf`) layout.
 
 ## Install
 
-You need a PortMaster-capable device (muOS, Knulli and friends) and your own dump of **Animal Crossing (USA)**, game ID `GAFE01`. `.iso`, `.gcm` and `.ciso` all work. PAL and Japanese discs are not supported.
+You need a PortMaster-capable device (muOS, Knulli, NextUI, and friends) and your own dump of **Animal Crossing (USA)**, game ID `GAFE01`. `.iso`, `.gcm`, and `.ciso` all work. PAL and Japanese discs are not supported.
 
-1. Grab `opencrossing-anbernic-vX.Y.Z-armhf.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Copy the `ports` folder to the root of your SD card. Merge it if one already exists.
+1. Grab `AnimalCrossing-ac-gc-armhf.zip` from the [Releases](../../releases) page and unzip it.
+2. Copy the `ports` folder to the root of your SD card (merge it if one already exists).
 3. Copy `Animal Crossing.sh` into `ROMS/Ports/`.
-4. Put your disc image in `ports/ac-gc/rom/`.
+4. Put your USA `GAFE01` disc image in `ports/ac-gc/rom/`.
 5. Launch **Animal Crossing** from the Ports menu.
 
-The first launch is slow because it builds a shader cache. After that it starts quickly. Saves, settings and logs all live in `ports/ac-gc/`. On Knulli that folder is `/userdata/roms/ports/ac-gc/`, and the launcher finds it either way.
+**Upgrading from upstream `OpenCrossing-Anbernic`?** Back up `save/`, then replace the `AnimalCrossing` binary inside your existing `ports/ac-gc/` folder — your `rom/`, `save/`, and `settings.ini` stay intact.
 
-Updating? Back up your saves, then copy the new files over the old ones.
+The first launch is slow while it builds the shader cache. After that it starts quickly. Saves, settings, and logs live in `ports/ac-gc/`. On Knulli that folder is `/userdata/roms/ports/ac-gc/`.
 
 ## Devices
 
@@ -35,62 +63,41 @@ Every H700 Anbernic uses the same chip, so one build runs on all of them.
 
 | Device | Screen | Status |
 |---|---|---|
-| RG-34XX SP | 720×480 | Tested (dev device) |
-| RG34XX | 720×480 | Should work, same hardware as the SP |
-| RG35XX SP / H / Plus / 2024 / Pro | 640×480 | Community tested |
-| RG40XX V / H | 640×480 | Community tested |
-| RG28XX | 640×480 | Community tested |
+| RG35XX / RG40XX / RG34XX / RG28XX (H700 family) | 640×480 / 720×480 | Tested on H700 |
 | RG CubeXX | 720×720 | Untested, expect letterboxing |
 
-Older RG35XX models won't work. RK3566 and other Rockchip handhelds are untested: if your firmware ships 32-bit libraries, give it a go. Tried a device that isn't listed? Open an issue with `ports/ac-gc/log.txt` attached, whether it worked or not.
+Older RG35XX models won't work. Other 32-bit `armhf` PortMaster handhelds may work if their firmware ships compatible 32-bit GLES3 libraries.
 
 ## Troubleshooting
 
-When reporting a bug, attach `ports/ac-gc/log.txt`, plus `crash.log` from the same folder if the game crashed. The log is rewritten every launch.
+When reporting a bug with this fork's QoL features, please open an issue on this repository (not upstream) and attach `ports/ac-gc/log.txt` (plus `crash.log` if it crashed).
 
-- **"No game disc image found" or "Wrong game version":** your disc image is missing from `ports/ac-gc/rom/` or isn't the USA `GAFE01` release.
-- **Black screen with no error:** that's a real bug. Please send the log.
-- **No audio:** quit and launch again. The first start after install sometimes comes up silent.
-- **Can't walk:** devices without an analog stick get D-pad walking automatically. To set it yourself, open Options (Select), go to Input and change "D-pad walks".
-- **Wrong resolution:** the panel is detected at launch. To force one, uncomment `window_width` and `window_height` in `ports/ac-gc/settings.ini`.
-- **Modded stock OS:** Select and Menu are swapped for all PortMaster games there. Menu opens Options and Select+Start quits.
-- **Lid sleep acts weird on muOS clamshells:** that's a firmware quirk. Press power to wake.
+- **"No game disc image found" or "Wrong game version":** Your disc image is missing from `ports/ac-gc/rom/` or isn't the vanilla USA `GAFE01` release.
+- **No audio:** Quit and launch again. The first start after install can occasionally come up silent.
+- **Can't walk:** Devices without an analog stick get D-pad walking automatically. You can also toggle **D-pad walks** in Options (`Select`) → `Input`.
+- **Wrong resolution:** Panel size is detected at launch, and `Video -> Aspect` lets you pick `Auto`, `4:3`, `3:2`, or `16:9`. To force a custom resolution, uncomment `window_width` and `window_height` in `ports/ac-gc/settings.ini`.
+- **Modded stock OS:** Select and Menu are swapped for all PortMaster games there (`Menu` opens Options and `Select+Start` quits).
 
 ## FAQ
 
+**Are saves compatible with upstream `OpenCrossing-Anbernic` and Dolphin?**
+Yes, 100% in both directions. `sizeof(Save_t) == 0x242A0` is enforced at compile time, and Town Ordinances live in a separate `ordinance.ini` sidecar file instead of modifying the `.gci` format.
+
+**Does this require an Animal Crossing Deluxe patched ISO?**
+No — this fork works strictly with a **vanilla USA `GAFE01`** disc image and adapts Deluxe's pure-code quality-of-life improvements without requiring external mod assets.
+
 **Do the NES games work?**
-Yes. The original game's emulator is PowerPC assembly, so the port runs the games with [fixNES](https://github.com/FIX94/fixNES) instead. Hold L1, R1 and R2 to go back to your room. High scores save. Clu Clu Land D is a Famicom Disk System game and won't start. The plain NES item plays `.nes` files you put in `ports/ac-gc/nes_roms/`.
+Yes, powered by [fixNES](https://github.com/FIX94/fixNES) from upstream. Hold `L1 + R1 + R2` to return to your room. Plain NES items load `.nes` ROMs placed in `ports/ac-gc/nes_roms/`.
 
-**The gyroid at my door says "I am currently processing data" and won't save. Is saving broken?**
-No. That's the gyroid saying no, same as on GameCube. Finish Nook's part-time job or chat with villagers until one remembers you, and saving unlocks. If a save really fails, the log will have a `GCI save:` line saying why.
+**Why does the gyroid say "I am currently processing data" and refuse to save?**
+Just like on GameCube, finish Tom Nook's part-time chores (or chat with villagers until one remembers you) to unlock saving.
 
-**Why only the USA disc?**
-The decompilation targets `GAFE01`, and the port expects that disc's exact data layout. PAL and JP releases are different builds of the game, so they're detected and refused at launch.
+## Branches & Building
 
-**Does the Deluxe mod work?**
-Not yet. It's possible, but it's a big job.
+- `deluxe-qol` *(default branch)*: The QoL stack on top of upstream `v0.6.0` (`62428b9`), kept clean and modular so individual features can be cherry-picked or submitted upstream.
+- `main`: Clean mirror of upstream `TechProGabe/OpenCrossing-Anbernic`.
 
-**How much RAM does it need?**
-It runs fine on both the 1 GB and 2 GB models.
-
-**Desktop Linux or Windows?**
-That's what the upstream PC port is for. See the credits below.
-
-## Saves, settings and texture packs
-
-- **Saves** are standard GCI files and work with Dolphin in both directions. Slot A lives in `save/card_a/` and Slot B in `save/card_b/`. With the game closed you can copy them out to back up, delete them for a fresh town, or drop in a Dolphin export. Saves are checksum checked on load, so use a save editor that fixes the checksum.
-- **Options** opens from the title screen, or with Select in game (the town pauses while it's open). Change a value with Left and Right, then pick Apply. The Game tab has the gameplay options:
-  - **Endless acres** (on): the camera follows you smoothly from acre to acre instead of stopping at each edge.
-  - **Bells to wallet** (on): bell bags you pick up go straight into your wallet when they fit.
-  - **Shop upgrade** (no visitor): Nook's can grow into Nookington's without a visitor from another town.
-  - **Resetti** (enabled).
-
-  The other tabs cover FPS target, render scale, the FPS counter, volumes, controls and performance options. Everything is also in `settings.ini`, along with button rebinding in `keybindings.ini`. The D-pad works in menus and speeds up text.
-- **Texture packs** use the Dolphin format (XXHash64 DDS) and go in `texture_pack/`. The [community HD pack](https://forums.dolphin-emu.org/Thread-animal-crossing-hd-texture-pack-version-23-feb-22nd-2026) works, but it costs some performance.
-
-## Building
-
-You only need this if you're working on the port. `main` is the release branch and `dev` is where daily work happens, so `dev` can break. To cross-build the device binary in Docker from any machine:
+To cross-build the 32-bit `armhf` handheld binary in Docker/Podman:
 
 ```bash
 docker run --rm --platform linux/arm/v7 \
@@ -98,17 +105,17 @@ docker run --rm --platform linux/arm/v7 \
   debian:bookworm bash /work/pc/build-armhf-docker.sh
 ```
 
-The binary ends up at `pc/build-armhf/bin/AnimalCrossing`. On Windows you can skip Docker: `pip install cmake ninja`, then `python pc/tools/build_windows.py`. Desktop builds and more detail are in [BUILDING.md](BUILDING.md).
+The binary is written to `pc/build-armhf/bin/AnimalCrossing`. See [BUILDING.md](BUILDING.md) for desktop builds and more details.
 
 ## Credits
 
-- **[ACreTeam/ac-decomp](https://github.com/ACreTeam/ac-decomp)**, the full C decompilation of Animal Crossing. None of this exists without it.
-- **[flyngmt/ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port)**, the original PC port and its GX to OpenGL layer.
-- **[Dia2809/ACGC-PC-Port](https://github.com/Dia2809/ACGC-PC-Port)**, which added Linux support, the OpenGL ES renderer and the ARM branches this project started from.
-- **[FIX94/fixNES](https://github.com/FIX94/fixNES)**, the NES emulator behind the NES furniture.
-
-AI tools (Claude) helped with the porting and optimization work. That covers platform code only, not the decompiled game code.
+- **[TechProGabe/OpenCrossing-Anbernic](https://github.com/TechProGabe/OpenCrossing-Anbernic)** (maintained by [TechProGabe](https://github.com/TechProGabe) and [Dia2809](https://github.com/Dia2809)) — the upstream Anbernic/PortMaster port this fork is built on.
+- **Animal Crossing Deluxe** (`ACGC-Deluxe-PC-Port`) — inspiration and reference for the quality-of-life features ported here.
+- **[ACreTeam/ac-decomp](https://github.com/ACreTeam/ac-decomp)** — the C decompilation of Animal Crossing.
+- **[flyngmt/ACGC-PC-Port](https://github.com/flyngmt/ACGC-PC-Port)** — the original PC port and GX-to-OpenGL layer.
+- **[Dia2809/ACGC-PC-Port](https://github.com/Dia2809/ACGC-PC-Port)** — Linux support, OpenGL ES renderer, and ARM port work.
+- **[FIX94/fixNES](https://github.com/FIX94/fixNES)** — NES emulator behind the in-game NES furniture.
 
 ## Legal
 
-This is an unofficial fan project. It isn't affiliated with or endorsed by Nintendo. Animal Crossing and related names are Nintendo trademarks, used here only to describe what this works with. No game assets, disc contents or original code are included. You need your own legally obtained copy of the game.
+This is an unofficial fan project. It isn't affiliated with or endorsed by Nintendo. Animal Crossing and related names are Nintendo trademarks, used here only to describe what this works with. No game assets, disc contents, or original code are included. You need your own legally obtained copy of the game.
