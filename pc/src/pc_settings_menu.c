@@ -22,6 +22,7 @@
 #include "graph.h"
 #include "m_font.h"
 #include "m_msg.h"
+#include "m_ordinance.h"
 #include "m_rcp.h"
 #include "main.h" /* SCREEN_WIDTH_F */
 #include "THA_GA.h"
@@ -58,6 +59,7 @@ enum {
     ITEM_CATALOG_TAG,
     ITEM_CATCH_ALERT,
     ITEM_MUSEUM_FILTER,
+    ITEM_ORDINANCES,
     ITEM_SHOP_UPGRADE,
     ITEM_RESETTI,
     ITEM_SHADOWS,
@@ -99,6 +101,7 @@ static const Item tab_game_items[] = {
     { "Catalog tag",     ITEM_CATALOG_TAG },
     { "Catch alert",     ITEM_CATCH_ALERT },
     { "Museum filter",   ITEM_MUSEUM_FILTER },
+    { "Ordinances",      ITEM_ORDINANCES },
     { "Shop upgrade",    ITEM_SHOP_UPGRADE },
     { "Resetti",         ITEM_RESETTI },
 };
@@ -204,6 +207,7 @@ static void item_cycle(int id, int dir) {
             break;
         }
         case ITEM_MUSEUM_FILTER:   p->museum_filter ^= 1; break;
+        case ITEM_ORDINANCES:      p->ordinances_enabled ^= 1; break;
         case ITEM_SHOP_UPGRADE:    p->shop_no_visitor ^= 1; break;
         case ITEM_RESETTI:         p->disable_resetti ^= 1; break;
         case ITEM_SHADOWS: {
@@ -262,6 +266,7 @@ static void item_format(int id, char* buf, size_t n) {
             break;
         }
         case ITEM_MUSEUM_FILTER:   snprintf(buf, n, "%s", on_off(p->museum_filter)); break;
+        case ITEM_ORDINANCES:      snprintf(buf, n, "%s", on_off(p->ordinances_enabled)); break;
         case ITEM_SHOP_UPGRADE:    snprintf(buf, n, "%s", p->shop_no_visitor ? "No visitor" : "Original"); break;
         case ITEM_RESETTI:         snprintf(buf, n, "%s", p->disable_resetti ? "Disabled" : "Enabled"); break;
         case ITEM_SHADOWS: {
@@ -312,6 +317,7 @@ static int item_changed(int id) {
         case ITEM_CATALOG_TAG:     return p->shop_catalog_tag != g->shop_catalog_tag;
         case ITEM_CATCH_ALERT:     return p->catch_alert != g->catch_alert;
         case ITEM_MUSEUM_FILTER:   return p->museum_filter != g->museum_filter;
+        case ITEM_ORDINANCES:      return p->ordinances_enabled != g->ordinances_enabled;
         case ITEM_SHOP_UPGRADE:    return p->shop_no_visitor != g->shop_no_visitor;
         case ITEM_RESETTI:         return p->disable_resetti != g->disable_resetti;
         case ITEM_SHADOWS:         return p->shadow_quality != g->shadow_quality;
@@ -344,12 +350,13 @@ static void sync_scroll(void) {
  * same ones the old overlay menu ran on change). */
 static void apply_pending(void) {
     static const int fps_hz[7] = { 60, 50, 40, 30, 20, 0, 60 };
-    int fps_changed, swap_changed, window_changed;
+    int fps_changed, swap_changed, window_changed, ordinances_changed;
 
     if (!s_dirty) return;
     fps_changed = s_pending.fps_target != g_pc_settings.fps_target;
     swap_changed = s_pending.swap_ab_xy != g_pc_settings.swap_ab_xy;
     window_changed = s_pending.render_scale != g_pc_settings.render_scale;
+    ordinances_changed = s_pending.ordinances_enabled != g_pc_settings.ordinances_enabled;
 
     g_pc_settings = s_pending;
 
@@ -371,6 +378,7 @@ static void apply_pending(void) {
     /* pc_settings_apply also re-sets fullscreen and the window size, which
      * can flicker on some firmwares: only for a new render scale. */
     if (window_changed) pc_settings_apply();
+    if (ordinances_changed) mOR_OnOrdinanceChanged();
     pc_settings_apply_borderless_acres();
     pc_settings_save();
     s_dirty = 0;
@@ -837,6 +845,7 @@ static const char* item_help(int id) {
         case ITEM_CATALOG_TAG:     return "Shows In Catalog on Nook items you already own";
         case ITEM_CATCH_ALERT:     return "Alert when catching new journal or museum creatures";
         case ITEM_MUSEUM_FILTER:   return "Only highlight undonated exhibits at Blathers";
+        case ITEM_ORDINANCES:      return "Enact town laws at the Post Office terminal";
         case ITEM_SHOP_UPGRADE:    return "No visitor: Nookington's without one";
         case ITEM_RESETTI:         return "Mr. Resetti visits if you skip saving";
         case ITEM_SHADOWS:         return "Fewer shadows draw faster";

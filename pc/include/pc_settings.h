@@ -13,6 +13,15 @@ typedef enum {
     PC_CATCH_ALERT_COUNT = 4,
 } PCCatchAlert;
 
+typedef enum {
+    PC_ORDINANCE_OFF = 0,
+    PC_ORDINANCE_EARLY_BIRD = 1,
+    PC_ORDINANCE_NIGHT_OWL = 2,
+    PC_ORDINANCE_BELL_BOOM = 3,
+    PC_ORDINANCE_BEAUTIFUL = 4,
+    PC_ORDINANCE_COUNT = 5,
+} PCOrdinance;
+
 typedef struct {
     int window_width;
     int window_height;
@@ -49,6 +58,7 @@ typedef struct {
     int shop_catalog_tag; /* 1 = show an "In Catalog" badge when inspecting cataloged shop items */
     int catch_alert;      /* PCCatchAlert: 0=off, 1=journal, 2=museum, 3=both */
     int museum_filter;    /* 1 = only highlight undonated items and fossils at Blathers' */
+    int ordinances_enabled;/* 1 = Post Office terminal can enact Town Ordinances */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */

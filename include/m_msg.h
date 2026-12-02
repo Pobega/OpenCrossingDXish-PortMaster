@@ -24,7 +24,11 @@ extern "C" {
 #define PC_MSG_CATCH_NEW_BOTH    (MSG_MAX + 0)
 #define PC_MSG_CATCH_NEW_JOURNAL (MSG_MAX + 1)
 #define PC_MSG_CATCH_NEW_MUSEUM  (MSG_MAX + 2)
-#define PC_MSG_MAX               (MSG_MAX + 3)
+#define PC_MSG_DYNAMIC           (MSG_MAX + 3)
+#define PC_MSG_MAX               (MSG_MAX + 4)
+
+extern void mMsg_SetDynamicText(const char* text, int is_continue);
+extern void mMsg_SetDynamicChoiceText(const char* text);
 #endif
 
 enum {
