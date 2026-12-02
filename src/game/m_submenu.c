@@ -6,6 +6,10 @@
 #include "m_player_lib.h"
 #include "m_msg.h"
 #include "m_quest.h"
+#ifdef TARGET_PC
+#include "m_museum_display.h"
+#include "pc_settings.h"
+#endif
 #include "libultra/libultra.h"
 
 static mSM_dlftbl_c SubmenuArea_dlftbl[mSM_DLF_NUM] = { { NULL, 0, 0, 0, 0, 0, "submenu_ovl" },
@@ -566,7 +570,14 @@ static int mSM_check_item_for_curator(int slot_no, int param_2) {
 
     if (item != EMPTY_NO && mPr_GET_ITEM_COND(priv->inventory.item_conditions, slot_no) == mPr_ITEM_COND_NORMAL &&
         item != ITM_KNIFE_AND_FORK && !(item >= ITM_EXCERCISE_CARD00 && item <= ITM_EXCERCISE_CARD12)) {
+#ifdef TARGET_PC
+        if (!g_pc_settings.museum_filter || item == ITM_FOSSIL ||
+            mMmd_GetDisplayInfo(item) == mMmd_DISPLAY_CAN_DONATE) {
+            res = TRUE;
+        }
+#else
         res = TRUE;
+#endif
     }
 
     return res;
