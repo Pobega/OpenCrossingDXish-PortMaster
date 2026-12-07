@@ -69,6 +69,7 @@ typedef struct {
     int museum_filter;    /* 1 = only highlight undonated items and fossils at Blathers' */
     int ordinances_enabled;/* 1 = Post Office terminal can enact Town Ordinances */
     int tool_shake;       /* 1 = shake trees while holding net, rod, or shovel */
+    int quick_tools;      /* 1 = tap L2/R2 to cycle core tools, L2+R2 to put away */
     int shop_no_visitor;  /* 1 = Nook's can reach Nookington's without a visitor from another town */
     int borderless_acres; /* endless acres: 0=original acre-by-acre camera, 1=continuous (default) */
     int nes_aspect;       /* NES emulator aspect: 0=fullscreen stretch, 1=4:3 pillarbox (default) */
@@ -77,6 +78,10 @@ typedef struct {
 /* Accessor for TUs that can't include pc_settings.h */
 int pc_settings_get_nes_aspect(void);
 void pc_settings_apply_borderless_acres(void);
+
+/* Pad helpers exposed here (SDL-free) so src/game/ C89 files can call them */
+void pc_pad_get_l2_r2(int* l2_down, int* r2_down, unsigned int* ticks_ms);
+int pc_pad_dush_l_r_allowed(void);
 
 extern PCSettings g_pc_settings;
 

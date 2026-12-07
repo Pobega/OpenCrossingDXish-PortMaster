@@ -51,6 +51,7 @@ PCSettings g_pc_settings = {
     .museum_filter          = 0,
     .ordinances_enabled     = 1,
     .tool_shake             = 1,
+    .quick_tools            = 1,
     .shop_no_visitor        = 1,  /* matches every build since March (the check was removed) */
     .nes_aspect             = 1,
 };
@@ -140,6 +141,9 @@ static const char* DEFAULT_SETTINGS =
     "\n"
     "# Shake trees while holding net, rod, or shovel: 0 = off, 1 = on\n"
     "tool_shake = 1\n"
+    "\n"
+    "# Swap core tools with R2/L2 and put away with L2+R2: 0 = off, 1 = on\n"
+    "quick_tools = 1\n"
     "\n"
     "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n"
     "shop_no_visitor = 1\n"
@@ -278,6 +282,8 @@ static void apply_setting(const char* key, const char* value) {
         if (val == 0 || val == 1) g_pc_settings.ordinances_enabled = val;
     } else if (strcmp(key, "tool_shake") == 0) {
         if (val == 0 || val == 1) g_pc_settings.tool_shake = val;
+    } else if (strcmp(key, "quick_tools") == 0) {
+        if (val == 0 || val == 1) g_pc_settings.quick_tools = val;
     } else if (strcmp(key, "shop_no_visitor") == 0) {
         if (val == 0 || val == 1) g_pc_settings.shop_no_visitor = val;
     } else if (strcmp(key, "borderless_acres") == 0) {
@@ -418,6 +424,9 @@ void pc_settings_save(void) {
     fprintf(f, "\n");
     fprintf(f, "# Shake trees while holding net, rod, or shovel: 0 = off, 1 = on\n");
     fprintf(f, "tool_shake = %d\n", g_pc_settings.tool_shake);
+    fprintf(f, "\n");
+    fprintf(f, "# Swap core tools with R2/L2 and put away with L2+R2: 0 = off, 1 = on\n");
+    fprintf(f, "quick_tools = %d\n", g_pc_settings.quick_tools);
     fprintf(f, "\n");
     fprintf(f, "# Shop upgrade: 1 = Nookington's needs no visitor from another town, 0 = original rule\n");
     fprintf(f, "shop_no_visitor = %d\n", g_pc_settings.shop_no_visitor);

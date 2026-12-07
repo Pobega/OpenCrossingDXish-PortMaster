@@ -62,6 +62,7 @@ enum {
     ITEM_MUSEUM_FILTER,
     ITEM_ORDINANCES,
     ITEM_TOOL_SHAKE,
+    ITEM_QUICK_TOOLS,
     ITEM_SHOP_UPGRADE,
     ITEM_RESETTI,
     ITEM_SHADOWS,
@@ -106,6 +107,7 @@ static const Item tab_game_items[] = {
     { "Museum filter",   ITEM_MUSEUM_FILTER },
     { "Ordinances",      ITEM_ORDINANCES },
     { "Tool shake",      ITEM_TOOL_SHAKE },
+    { "Quick tools",     ITEM_QUICK_TOOLS },
     { "Shop upgrade",    ITEM_SHOP_UPGRADE },
     { "Resetti",         ITEM_RESETTI },
 };
@@ -218,6 +220,7 @@ static void item_cycle(int id, int dir) {
         case ITEM_MUSEUM_FILTER:   p->museum_filter ^= 1; break;
         case ITEM_ORDINANCES:      p->ordinances_enabled ^= 1; break;
         case ITEM_TOOL_SHAKE:      p->tool_shake ^= 1; break;
+        case ITEM_QUICK_TOOLS:     p->quick_tools ^= 1; break;
         case ITEM_SHOP_UPGRADE:    p->shop_no_visitor ^= 1; break;
         case ITEM_RESETTI:         p->disable_resetti ^= 1; break;
         case ITEM_SHADOWS: {
@@ -284,6 +287,7 @@ static void item_format(int id, char* buf, size_t n) {
         case ITEM_MUSEUM_FILTER:   snprintf(buf, n, "%s", on_off(p->museum_filter)); break;
         case ITEM_ORDINANCES:      snprintf(buf, n, "%s", on_off(p->ordinances_enabled)); break;
         case ITEM_TOOL_SHAKE:      snprintf(buf, n, "%s", on_off(p->tool_shake)); break;
+        case ITEM_QUICK_TOOLS:     snprintf(buf, n, "%s", on_off(p->quick_tools)); break;
         case ITEM_SHOP_UPGRADE:    snprintf(buf, n, "%s", p->shop_no_visitor ? "No visitor" : "Original"); break;
         case ITEM_RESETTI:         snprintf(buf, n, "%s", p->disable_resetti ? "Disabled" : "Enabled"); break;
         case ITEM_SHADOWS: {
@@ -337,6 +341,7 @@ static int item_changed(int id) {
         case ITEM_MUSEUM_FILTER:   return p->museum_filter != g->museum_filter;
         case ITEM_ORDINANCES:      return p->ordinances_enabled != g->ordinances_enabled;
         case ITEM_TOOL_SHAKE:      return p->tool_shake != g->tool_shake;
+        case ITEM_QUICK_TOOLS:     return p->quick_tools != g->quick_tools;
         case ITEM_SHOP_UPGRADE:    return p->shop_no_visitor != g->shop_no_visitor;
         case ITEM_RESETTI:         return p->disable_resetti != g->disable_resetti;
         case ITEM_SHADOWS:         return p->shadow_quality != g->shadow_quality;
@@ -869,6 +874,7 @@ static const char* item_help(int id) {
         case ITEM_MUSEUM_FILTER:   return "Only highlight undonated exhibits at Blathers";
         case ITEM_ORDINANCES:      return "Enact town laws at the Post Office terminal";
         case ITEM_TOOL_SHAKE:      return "Shake trees while holding net, rod, or shovel";
+        case ITEM_QUICK_TOOLS:     return "R2 and L2 swap tools, press both to put away";
         case ITEM_SHOP_UPGRADE:    return "No visitor: Nookington's without one";
         case ITEM_RESETTI:         return "Mr. Resetti visits if you skip saving";
         case ITEM_SHADOWS:         return "Fewer shadows draw faster";

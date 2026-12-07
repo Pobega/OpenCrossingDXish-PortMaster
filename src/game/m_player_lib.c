@@ -10,6 +10,7 @@
 #include "ac_uki.h"
 #ifdef TARGET_PC
 #include "pc_bswap.h"
+#include "pc_settings.h"
 #endif
 
 int g_mPlib_wade_disabled = FALSE;
@@ -3763,7 +3764,11 @@ extern void mPlib_Set_boat_angleZ(s16 angle_z) {
 }
 
 extern int mPlib_CheckButtonOnly_forDush(void) {
+#ifdef TARGET_PC
+    return chkButton(BUTTON_B) || (pc_pad_dush_l_r_allowed() && (chkButton(BUTTON_L) || chkButton(BUTTON_R)));
+#else
     return chkButton(BUTTON_B) || chkButton(BUTTON_L) || chkButton(BUTTON_R);
+#endif
 }
 
 extern int mPlib_Check_golden_item_get_demo_end(int gold_item_type) {

@@ -51,6 +51,11 @@ static int    l1_was_held = 0;
 static Uint32 kb_l_last_release = 0;
 static int    kb_l_was_held = 0;
 
+/* Physical L2/R2 trigger state and whether L/R came from non-trigger inputs */
+static int s_l2_down = 0;
+static int s_r2_down = 0;
+static int s_non_trigger_lr_down = 0;
+
 BOOL PADInit(void) {
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
         if (SDL_IsGameController(i)) {
@@ -69,10 +74,16 @@ u32 PADRead(PADStatus* status) {
 
     /* Suppress all game input while the in-game Options page is open */
     if (g_pc_paused) {
+        s_l2_down = 0;
+        s_r2_down = 0;
+        s_non_trigger_lr_down = 0;
         status[0].err = 0;
         return PAD_CHAN0_BIT;
     }
 
+    int l2_down = 0;
+    int r2_down = 0;
+    int non_trigger_lr = 0;
     const u8* keys = SDL_GetKeyboardState(NULL);
     u32 mouse = SDL_GetMouseState(NULL, NULL);
     u16 buttons = 0;
@@ -97,8 +108,8 @@ u32 PADRead(PADStatus* status) {
         if (INPUT_PRESSED(kb->y))     buttons |= PAD_BUTTON_Y;
         if (INPUT_PRESSED(kb->start)) buttons |= PAD_BUTTON_START;
         if (INPUT_PRESSED(kb->z))     buttons |= PAD_TRIGGER_Z;
-        if (INPUT_PRESSED(kb->l))     buttons |= PAD_TRIGGER_L;
-        if (INPUT_PRESSED(kb->r))     buttons |= PAD_TRIGGER_R;
+        if (INPUT_PRESSED(kb->l))     { buttons |= PAD_TRIGGER_L; non_trigger_lr = 1; }
+        if (INPUT_PRESSED(kb->r))     { buttons |= PAD_TRIGGER_R; non_trigger_lr = 1; }
 
         /* Keyboard L double-tap to reset zoom */
         {
@@ -119,11 +130,11 @@ u32 PADRead(PADStatus* status) {
         if (INPUT_PRESSED(kb->stick_left))  stickX -= STICK_MAGNITUDE;
         if (INPUT_PRESSED(kb->stick_right)) stickX += STICK_MAGNITUDE;
 
-        /* C-stick */
+        /* C-stick (also feeds quick tool switch outdoors for gptk/keyboard L2/R2) */
         if (INPUT_PRESSED(kb->cstick_up))    cstickY += STICK_MAGNITUDE;
         if (INPUT_PRESSED(kb->cstick_down))  cstickY -= STICK_MAGNITUDE;
-        if (INPUT_PRESSED(kb->cstick_left))  cstickX -= STICK_MAGNITUDE;
-        if (INPUT_PRESSED(kb->cstick_right)) cstickX += STICK_MAGNITUDE;
+        if (INPUT_PRESSED(kb->cstick_left))  { cstickX -= STICK_MAGNITUDE; l2_down = 1; }
+        if (INPUT_PRESSED(kb->cstick_right)) { cstickX += STICK_MAGNITUDE; r2_down = 1; }
 
         /* D-pad — L + D-pad Up/Down = zoom (when enabled) */
         if (g_pc_settings.zoom_enabled && INPUT_PRESSED(kb->l) && INPUT_PRESSED(kb->dpad_up)) {
@@ -194,7 +205,7 @@ u32 PADRead(PADStatus* status) {
         }
         l1_was_held = l1_held;
 
-        if (l1_held) buttons |= PAD_TRIGGER_L;
+        if (l1_held) { buttons |= PAD_TRIGGER_L; non_trigger_lr = 1; }
         if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) buttons |= PAD_TRIGGER_Z;
 
         /* L1 + D-pad Up/Down = camera zoom; otherwise pass D-pad to game */
@@ -254,8 +265,14 @@ u32 PADRead(PADStatus* status) {
 
         u8 lt = (u8)(SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) >> 7);
         u8 rt = (u8)(SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) >> 7);
-        if (lt > TRIGGER_THRESHOLD) buttons |= PAD_TRIGGER_L;
-        if (rt > TRIGGER_THRESHOLD) buttons |= PAD_TRIGGER_R;
+        if (lt > TRIGGER_THRESHOLD) {
+            buttons |= PAD_TRIGGER_L;
+            l2_down = 1;
+        }
+        if (rt > TRIGGER_THRESHOLD) {
+            buttons |= PAD_TRIGGER_R;
+            r2_down = 1;
+        }
         status[0].triggerLeft = lt;
         status[0].triggerRight = rt;
     }
@@ -277,10 +294,17 @@ u32 PADRead(PADStatus* status) {
         if (buttons != 0) {
             buttons = 0;
             stickX = stickY = cstickX = cstickY = 0;
+            l2_down = 0;
+            r2_down = 0;
+            non_trigger_lr = 0;
         } else {
             g_pc_pause_input_drain = 0;
         }
     }
+
+    s_l2_down = l2_down;
+    s_r2_down = r2_down;
+    s_non_trigger_lr_down = non_trigger_lr;
 
     status[0].button = buttons;
     status[0].stickX = stickX;
@@ -319,3 +343,14 @@ void PADSetAnalogMode(u32 mode) { (void)mode; }
 BOOL PADGetType(s32 chan, u32* type) { if (type) *type = 0x09000000; return TRUE; }
 
 SDL_GameController* pc_pad_get_controller(void) { return g_controller; }
+
+void pc_pad_get_l2_r2(int* l2_down, int* r2_down, unsigned int* ticks_ms) {
+    if (l2_down) *l2_down = g_pc_paused ? 0 : s_l2_down;
+    if (r2_down) *r2_down = g_pc_paused ? 0 : s_r2_down;
+    if (ticks_ms) *ticks_ms = SDL_GetTicks();
+}
+
+int pc_pad_dush_l_r_allowed(void) {
+    if (!g_pc_settings.quick_tools) return 1;
+    return !g_pc_paused && s_non_trigger_lr_down;
+}
